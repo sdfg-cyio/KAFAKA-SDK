@@ -1,9 +1,6 @@
 # KAFAKA-SDK
 
 这里共用一套 Python 工具。自制卡从下方 DIY 手册开始；制作人机卡组请读 [AI 开发手册](ai_sdk/README.md) 和 [AI Agent 指引](ai_sdk/AGENTS.md)。
-
-## 给玩家的礼物：全部人机卡组
-
 - [18 套常规卡表](data/ai/builtin_decks.json)：按卡组编号在 [打法源码](data/ai_ref/) 中查找 `deck_编号.py`，对照起手、留牌和攻击决策。
 - [苏德战争](data/ai_ref/deck_soviet_ch.py) 是战役专用卡组。[竞技场](data/ai_ref/deck_draft.py) 按难度与性格动态组牌。两者均依赖游戏内核。
 - [日德快攻](examples/jdblitz/) 是可编辑的模组工程。要做独立卡组，复制工程并更换模组编号和卡组名，避免与内置卡组重名。
