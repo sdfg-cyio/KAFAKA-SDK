@@ -1,0 +1,6 @@
+id = "sudeblitz"
+name = "苏德快攻"
+version = "1.0.0"
+author = "Warlam"
+kafaka = "2.6"
+description = "苏德快攻 AI 卡组：0~3 费闪击单位抢前线，北方铁矿滚费用，216 团/22 团过牌，祖国在召唤拉 272 团变 IS-2 收尾；附带未建模官卡的 AI 模型（ai/cards.py）。"

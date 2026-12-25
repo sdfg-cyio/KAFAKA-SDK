@@ -1,0 +1,6 @@
+{
+  "turn": 5,
+  "left": {"hq": 20, "kredits": 3, "hand": ["card_event_motherland_calls"]},
+  "right": {"hq": 20},
+  "expect": {"kind": "play", "card": "card_event_motherland_calls"}
+}

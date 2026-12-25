@@ -1,0 +1,7 @@
+{
+  "turn": 3,
+  "left": {"hq": 20, "kredits": 1, "hand": ["card_event_rush"],
+           "support": [{"name": "card_unit_511th_regiment", "pinned": true}]},
+  "right": {"hq": 20, "front": [{"name": "card_unit_216th_guards", "atk": 3, "df": 5, "op": 1}]},
+  "expect": {"kind": "play", "card": "card_event_rush", "target": 1001}
+}

@@ -1,0 +1,36 @@
+ai_api = 1
+title = "苏德快攻"
+main = "Soviet"
+ally = "germany"
+hq = "card_location_moscow"
+commander = "凛冬"
+avatar = "avatar_no_surrender"
+archetype = "rush"
+
+[cards]
+card_unit_554th_rifles = 4
+card_unit_3rd_morskoi_pekhoty = 2
+card_unit_99th_kholm = 2
+card_event_rush = 2
+card_event_comrades = 2
+card_unit_511th_regiment = 2
+card_unit_2nd_marines_battalion = 2
+card_unit_216th_guards = 4
+card_event_motherland_calls = 1
+card_unit_p_39_airacobra = 1
+card_unit_su_76 = 4
+card_unit_272nd_guards = 1
+card_event_iron_from_the_north = 4
+card_event_suppression_fire = 2
+card_unit_panzer_35_t = 3
+card_unit_22_infantry = 1
+card_event_blitzkrieg = 1
+card_event_enigma = 1
+
+[emotes]
+open = "emote_russia_welcomes_you"
+low_hp = "emote_not_one_step_back"
+kill_hq = "emote_ura"
+wipe = "emote_workers_of_the_world_unite"
+key = "emote_forward_comrades"
+key_card = "card_unit_216th_guards"

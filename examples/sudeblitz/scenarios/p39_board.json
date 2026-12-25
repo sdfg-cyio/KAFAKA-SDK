@@ -1,0 +1,7 @@
+{
+  "turn": 4,
+  "left": {"hq": 20, "kredits": 3, "hand": ["card_unit_p_39_airacobra"],
+           "support": ["card_unit_2nd_marines_battalion"], "front": ["card_unit_554th_rifles"]},
+  "right": {"hq": 20, "front": ["card_unit_panzer_35_t"]},
+  "expect": {"kind": "deploy", "card": "card_unit_p_39_airacobra"}
+}

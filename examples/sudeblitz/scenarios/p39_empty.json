@@ -1,0 +1,6 @@
+{
+  "turn": 3,
+  "left": {"hq": 20, "kredits": 3, "hand": ["card_unit_p_39_airacobra"]},
+  "right": {"hq": 20},
+  "expect": {"kind": "deploy", "card": "card_unit_p_39_airacobra"}
+}

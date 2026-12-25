@@ -1,0 +1,6 @@
+{
+  "turn": 4,
+  "left": {"hq": 20, "kredits": 2, "hand": ["card_event_comrades"], "front": ["card_unit_panzer_35_t"]},
+  "right": {"hq": 20, "support": ["card_unit_22_infantry"]},
+  "expect": {"kind": "play", "card": "card_event_comrades"}
+}
