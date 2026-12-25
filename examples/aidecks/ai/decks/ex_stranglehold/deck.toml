@@ -1,0 +1,44 @@
+# 由内置卡组 britain_stranglehold 迁移（决策和内置版逐步一致，见 tmp_dbg/t_migrate.py）
+ai_api = 1
+title = "英德断水"
+main = "Britain"
+ally = "germany"
+hq = "card_location_london"
+commander = "U-2501"
+avatar = "avatar_grey_wolf"
+archetype = "control"
+
+[cards]
+card_event_airstrike_new = 2
+card_event_blitz_doctrine = 2
+card_event_dowding_system = 1
+card_event_fog_of_war = 1
+card_event_forward_observers = 2
+card_event_hms_belfast = 2
+card_event_mi_5 = 2
+card_event_monty = 1
+card_event_raid = 2
+card_event_royal_research = 1
+card_event_shelling = 1
+card_event_sincerely_yours = 1
+card_event_sky_barons = 1
+card_event_stranglehold = 1
+card_event_ultra = 1
+card_event_wave_after_wave = 1
+card_event_wolfpack = 2
+card_unit_20_panzergrenadier = 2
+card_unit_heinkel_he_219 = 2
+card_unit_henschel_he_129 = 2
+card_unit_mosquito_bomber = 2
+card_unit_no_46_commando = 2
+card_unit_no_9_commando = 2
+card_unit_queens_own = 1
+card_unit_raf_mustang = 1
+card_unit_the_glamour_boys = 2
+
+[emotes]
+open = "emote_run_silent_run_deep"
+low_hp = "emote_cracked_code"
+kill_hq = "emote_loose_lips_sink_ships"
+wipe = "emote_sink_the_bismarck"
+key = "emote_can_run_not_hide"

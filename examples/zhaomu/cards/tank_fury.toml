@@ -1,0 +1,9 @@
+name = "tank_fury"
+base = "Japan/CallToArms/events/card_event_raiding_group"
+kredits = 0
+tags = ["autoplay"]
+title_zh = "狂怒坦克"
+title_en = "FURY TANK"
+text_zh = "使用。将 1 张“九七式中战车”加入手牌，使其获得狂怒。"
+text_en = "Autoplay. Add a Type 97 Chi-Ha to your hand. Give it Fury."
+effect = "kc:spawn_hand=card_unit_type_97;give=fury"

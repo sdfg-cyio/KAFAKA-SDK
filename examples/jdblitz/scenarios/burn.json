@@ -1,0 +1,6 @@
+{
+  "turn": 9,
+  "left": {"hq": 2, "kredits": 2, "hand": ["card_unit_panzer_35_t", "card_event_desperate_measures"]},
+  "right": {"hq": 2, "front": ["card_unit_20th_infantry_regiment"]},
+  "expect": {"card": "card_event_desperate_measures"}
+}

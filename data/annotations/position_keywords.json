@@ -1,0 +1,944 @@
+{
+  "IsLocationFull": {
+    "summary": "判断某个区域（支援阵线、前线、手牌等）是否已满，输出 bool。",
+    "params": {
+      "location": "要检查的区域，ECardLocationEnum。已确认取值：3=先手方(side1)手牌，4=后手方(side2)手牌，5=side1 支援阵线，6=side2 支援阵线，7=前线（双方共用一条）。支援阵线和手牌通常用 GetSupportLineLocationBySide / GetHandLocationBySide 按阵营求出，可以填敌方。",
+      "isFull": "输出：该区域是否已满。内部直接取 FetchCardsByLocation 的 isLocationFull，容量由引擎按区域决定（手牌上限、支援阵线格数、前线上限）"
+    },
+    "returns": "isFull：true=已满，不能再放入卡牌",
+    "notes": [
+      "只查询，不改任何状态",
+      "前线 7 的满员判定会受 ChangeFrontlineLimiter 设置的上限影响（黑王子之类），未能从实现里直接确认，推断由引擎 FetchCardsByLocation 读取",
+      "常见组合：IsLocationFull(支援阵线) 后再 SpawnCardOnBattlefield / MoveUnitFromSupportToFrontLine，满了就弹 ShowNotification 或不生成",
+      "也用于 CanPlayFromHand：支援阵线满时禁止打出"
+    ],
+    "use_for": [
+      "部署：若可能，移至前线（先判断前线是否已满）",
+      "打出条件：支援阵线没满才能使用",
+      "将 N 张单位加入战场，满了就不加"
+    ],
+    "examples": [
+      "18_infantry_regiment：部署：移至前线：IsLocationFull(byte(7), 局部bool) 为假再 MoveUnitFromSupportToFrontLine(self,...)",
+      "line_of_engagement：加入 2 张轻步兵并尽量把 1 张放前线：先 IsLocationFull(7) 决定是否去前线",
+      "chasing_shadows：指向单位移至前线：先查前线是否已满"
+    ],
+    "confidence": "high",
+    "evidence": "实现只有 FetchCardsByLocation 一行；GetHandLocationBySide/GetSupportLineLocationBySide 的实现给出 3/4/5/6 编码；多张卡用法互证"
+  },
+  "MakeCardRetreat": {
+    "summary": "使一批单位撤退：前线单位退到己方支援阵线，支援阵线单位退回所有者手牌。",
+    "params": {
+      "cards": "要撤退的卡牌对象数组（Array<Card>，不是 ID）。虽然签名标 ▶，实现是直接读它；调用方通常用 MakeArray 包 1 张，或用 GetAllCardsInFrontline 的结果整批撤退。可以是友方也可以是敌方单位，按各自阵营处理",
+      "instigatorID": "引发者卡牌 ID，一般 self.cardID，用于日志和事件"
+    },
+    "returns": "无实际返回。cards 标 ▶ 只是蓝图 by-ref 传参的痕迹",
+    "notes": [
+      "带自定义能力 cantRetreat 的卡会被跳过",
+      "实现把数组按所在区域拆成前线组和支援阵线组分别处理（ApplyMakeCardRetreat）：前线 7 的卡移动到各自阵营支援阵线；支援阵线 5/6 的卡回到手牌（手牌区按 originalSide 求），这一条由代码结构推断，未逐行确认，confidence 为 medium",
+      "被撤退的单位如果处于压制状态，会触发拥有 OnOtherCardRetreat 钩子的卡",
+      "撤退不会自动恢复状态、也不会重置行动，战术撤退（tactical_withdrawal）是另配 FullyHealCard 和 ResetUnitOperations"
+    ],
+    "use_for": [
+      "使 1 个单位撤退",
+      "使前线所有单位撤退",
+      "部署：使前线所有单位撤退"
+    ],
+    "examples": [
+      "delaying_tactics：使前线所有单位撤退：MakeCardRetreat(GetAllCardsInFrontline 的结果, self.cardID)",
+      "panzer_iv_f2：部署：使 1 个单位撤退：MakeCardRetreat(MakeArray[目标], self.cardID)",
+      "tactical_withdrawal：撤退并完全修复，随后 ResetUnitOperations 让其本回合再行动"
+    ],
+    "confidence": "medium",
+    "evidence": "MakeCardRetreat 与 ApplyMakeCardRetreat 反汇编；多张卡面"
+  },
+  "ForceCardChangeLocation": {
+    "summary": "把一张卡强制移到指定区域的指定位置，用于交换位置、随机排列、洗阵线等。",
+    "params": {
+      "cardID": "要移动的卡 ID",
+      "instigatorID": "引发者 ID，一般 self.cardID",
+      "newLocation": "目标区域（ECardLocationEnum）：5/6=支援阵线（side1/side2），7=前线，3/4=手牌。可以填 self.location 或交换时拿到的 oldLocation",
+      "newLocationNumber": "目标区域内的格子序号（从 0 起）。随机排列用 RandomIntFromRangeWithStream(0, 已排数+1) 求；交换位置时填对方的 location 序号",
+      "moved": "输出：是否真的移动了",
+      "oldLocation": "输出：移动前的区域；未移动时为 0",
+      "oldLocationNumber": "输出：移动前的格子序号；未移动时为 0"
+    },
+    "returns": "moved=true 且 oldLocation / oldLocationNumber 为原位置；若卡无效、有自定义能力 cantMove、或目标区域+序号与现位置完全相同，则 moved=false 且 old* 为 0",
+    "notes": [
+      "只改位置，不改所有权：卡的 side 不变（夺取控制权要用 TakeControlOfEnemyUnit）。官方卡只把单位移到它所属阵营的阵线（夜间轰炸里的 enemySupportline 是敌方单位被移回敌方自己的支援阵线），没有任何官方卡把单位移到对方阵线，能否做到未确认",
+      "实现不检查目标区域是否已满、序号是否越界，也不检查是否前线上限；调用方要自己用 IsLocationFull / getFrontlineLimit 判断",
+      "底层调用 CardLocationMoved(...,byte(7),false,false)：会触发 OnCardLocationMoved、OnMoveToFrontline 等位置变化钩子",
+      "交换位置的写法：先把 A 移到 B 的位置，用输出 oldLocation / oldLocationNumber 再把 B 移到 A 的旧位置（39_panzergrenadier、tactical_maneuvers_ger）",
+      "调 oldLocation 输出时要先判断 moved"
+    ],
+    "use_for": [
+      "部署：与 1 个友方单位交换位置",
+      "随机排列所有敌方单位",
+      "把单位移到支援阵线某个格子"
+    ],
+    "examples": [
+      "39_panzergrenadier：与 1 个友方单位交换位置：先 Force(目标, self.cardID, self.location, self.locationNumber)，moved 为真再 Force(self.cardID, self.cardID, 输出oldLocation, 输出oldLocationNumber)",
+      "tactical_maneuvers_ger：使 2 个单位交换位置：同样两次 Force，第二次填第一次的输出",
+      "night_bombing：随机排列所有敌方单位：newLocation 用敌方 GetSupportLineLocationBySide 或 byte(7)，序号用随机数"
+    ],
+    "confidence": "high",
+    "evidence": "ForceCardChangeLocation 反汇编；3 张官方卡的用法"
+  },
+  "TakeControlOfEnemyUnit": {
+    "summary": "夺取一个敌方单位的控制权，它转为己方并留在场上，永久（除非另配 ReleaseControlOfEnemyUnit）。",
+    "params": {
+      "card": "要夺取的敌方单位（卡对象，通常是 targetCard 或 secondTargetCard）",
+      "instigatorID": "引发者 ID，一般 self.cardID"
+    },
+    "returns": "",
+    "notes": [
+      "实现是 ChangeUnitOwnership(card, instigator, 原 side, GetOppositeSide, byte(0), false, byte(0), true)：把卡的所有者改成对手阵营，false 表示不是归还",
+      "没有持续时间，持续时间由卡自己在回合结束钩子里调用 ReleaseControlOfEnemyUnit 实现，所以夺取时常配 JSON_SetString 记录原位置、PersistCustomFields 保存",
+      "目标只能是敌方单位（实现按 card 的相反阵营转移），用在己方单位上是改回对方"
+    ],
+    "use_for": [
+      "控制 1 个敌方单位",
+      "控制 1 个花费不大于 N 的敌方单位",
+      "控制 1 个敌方单位，直到回合结束（配合 Release）"
+    ],
+    "examples": [
+      "minority_recruits：控制 1 个敌方单位：TakeControlOfEnemyUnit(targetCard, self.cardID)",
+      "39th_rifle_regiment：部署：控制 1 个花费不大于 2 的敌方单位：同写法，花费限制写在目标合法判断里",
+      "confusion：控制到回合结束：TakeControl 后存位置，OnEndOfTurn 里 ReleaseControlOfEnemyUnit"
+    ],
+    "confidence": "high",
+    "evidence": "TakeControlOfEnemyUnit 反汇编；6 张卡面"
+  },
+  "MoveUnitFromSupportToFrontLine": {
+    "summary": "把一个支援阵线上的单位移到前线最后一格，要求其所属方当前控制前线且前线未满。",
+    "params": {
+      "card": "要移动的单位（卡对象）。可以填 self（部署：移至前线）或目标卡",
+      "instigatorID": "引发者 ID，一般 self.cardID",
+      "qqq": "输出 bool：未命名占位输出，实现中只在失败路径（卡不在场、有 cantMove、敌方控制前线）写 false，成功路径不写；不要依赖它判断成功，改用 IsLocationFull 预判或之后用 DoesSideControlTheFrontline"
+    },
+    "returns": "qqq 只在失败时被置 false，成功时保持默认值，不能当作成功标志",
+    "notes": [
+      "不在场（IsLocatedOnBoard 假）、带自定义能力 cantMove 时直接失败",
+      "如果前线归对手控制（GetFrontlineOwnerSide 等于卡的对手阵营）则失败：不能把单位插到敌方控制的前线",
+      "前线已满则不移动",
+      "成功后调 MoveCardToFrontline，位置取 GetNextCardLocationNumber(7)（前线最右）并触发 OnMoveToFrontline 等钩子",
+      "不检查该单位是否原本在支援阵线，名字如此，对前线单位的行为未确认"
+    ],
+    "use_for": [
+      "部署：移至前线",
+      "指向 1 个单位，使其移至前线",
+      "将单位加入战场，若可能，将其中 1 张加入前线"
+    ],
+    "examples": [
+      "18_infantry_regiment：部署：移至前线：先 IsLocationFull(7) 再 MoveUnitFromSupportToFrontLine(self, self.cardID, qqq)",
+      "chasing_shadows：指向 1 个单位，使其移至前线：MoveUnit...(targetCard, self.cardID, qqq)",
+      "line_of_engagement：生成轻步兵后选其中 1 张移至前线"
+    ],
+    "confidence": "high",
+    "evidence": "MoveUnitFromSupportToFrontLine 反汇编；多张卡面"
+  },
+  "ChangeFrontlineLimiter": {
+    "summary": "登记或撤销一条前线单位数量上限的限制（黑王子「前线至多有 2 个单位」用），本函数本身只负责通知客户端。",
+    "params": {
+      "limiter": "上限来源卡的 ID（不是上限数量！），一般 self.cardID，用来区分是哪张卡设置的限制。上限本身只有 2（有限制卡在场）和 5（默认）两档，写死在 BP_GameState_Battle 里，设不了 0",
+      "remove": "false=登记（卡进场时 OnEnterPlay），true=撤销（离场、被压制 OnSuppressed、OnAfterLeaveBoard 时）",
+      "qqq": "输出 int：未命名占位，实现不写；无意义"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "反汇编里只看到 NotifyUpdateFrontlineLimiter 通知，真正的限制数量 2 很可能写在引擎侧/卡数据里，本函数不带数值参数；是否能做 2 以外的上限未确认",
+      "必须成对使用：进场登记、离场/被压制撤销，否则限制会残留",
+      "与 getFrontlineLimit 配合：后者读取当前前线是否受限"
+    ],
+    "use_for": [
+      "前线至多有 N 个单位（持续效果）"
+    ],
+    "examples": [
+      "black_prince：OnEnterPlay: ChangeFrontlineLimiter(self.cardID, false, qqq)；OnSuppressed 等: ChangeFrontlineLimiter(self.cardID, true, qqq_1)"
+    ],
+    "confidence": "low",
+    "evidence": "仅 1 张卡，函数体只有通知，数值来源未能确认"
+  },
+  "getFrontlineLimit": {
+    "summary": "查询前线当前是否被限制了单位数量。",
+    "params": {
+      "isFrontlineLimited": "输出：true=前线存在数量上限限制（来自 ChangeFrontlineLimiter 登记）"
+    },
+    "returns": "isFrontlineLimited，bool，直接取 GameState.IsFrontlineLimited",
+    "notes": [
+      "只返回是否受限，不返回上限数值",
+      "夜间轰炸里用它决定重新排列单位时是否需要把部分单位放回支援阵线，避免超过上限"
+    ],
+    "use_for": [
+      "重排前线单位前判断是否受限"
+    ],
+    "examples": [
+      "night_bombing：MoveCards 里先 getFrontlineLimit，再决定 ForceCardChangeLocation 的目标区域"
+    ],
+    "confidence": "medium",
+    "evidence": "实现一行；2 张卡用法"
+  },
+  "ReleaseControlOfEnemyUnit": {
+    "summary": "把之前夺取的单位交还：回到原所有者，放到记录的原位置（手牌或阵线）。",
+    "params": {
+      "card": "被控制的单位卡对象（一般 GetCardFromID 重新取）",
+      "instigatorID": "引发者 ID，一般 self.cardID",
+      "originalLocation": "归还到的区域（ECardLocationEnum），取夺取时保存的 self._original_location；游击队用手牌位置，让单位回到所有者手牌",
+      "originalSide": "原所有者阵营（ESideEnum），官方两例都写 byte(0)，实现并未使用该值，实际归还对象由 GetOppositeSide(card) 求出"
+    },
+    "returns": "",
+    "notes": [
+      "实现是 ChangeUnitOwnership(card, instigator, card.side, 对手阵营, byte(0), true, originalLocation, true)，true 表示归还，会把卡放到 originalLocation",
+      "originalSide 形参在实现里没读，官方写 byte(0)，自己写时保持 byte(0)",
+      "需要卡自己记录 _original_location 和被控制单位 ID（官方用 JSON_SetString/PersistCustomFields），并在 OnEndOfTurn 里调用",
+      "不是通用「返回所有者手牌」：要回手牌就把 originalLocation 填成手牌区"
+    ],
+    "use_for": [
+      "控制 1 个敌方单位，直到回合结束",
+      "友方回合结束时，将其返回所有者手牌"
+    ],
+    "examples": [
+      "confusion：控制 1 个花费不大于 3 的敌方单位，直到回合结束：OnEndOfTurn: GetCardFromID 后 Release(card, self.cardID, self._original_location, byte(0))",
+      "partisans：控制 1 个敌方单位，友方回合结束时将其返回所有者手牌：同写法，位置是手牌"
+    ],
+    "confidence": "medium",
+    "evidence": "ReleaseControlOfEnemyUnit 反汇编；2 张卡面；ChangeUnitOwnership 内部细节未读"
+  },
+  "GiveBlitz": {
+    "summary": "给卡添加闪击（可以上场当回合行动）关键词，并记录是谁给的。",
+    "params": {
+      "cardID": "接收者 ID，可以是场上单位，也可以是手牌或牌库里的卡（实现里有 IsLocatedInDeck 分支）；一般 self.cardID 或 targetCard.self.cardID",
+      "giverID": "给予者卡 ID，一般 self.cardID。大于 0 时记入该卡 receivedAbilitiesFromCards['blitz'] 的给予者名单，同一给予者不会重复叠加；为 0 则直接把 hasBlitz 置真，不记名（相当于本体拥有）"
+    },
+    "returns": "",
+    "notes": [
+      "没有持续时间参数：给了就一直有，直到被对应 RemoveBlitz 取消、卡被压制（SuppressUnit 清掉）、离场/重置。「直到回合结束」要自己在 OnEndOfTurn 里调 RemoveBlitz",
+      "光环型（皇家西肯特郡团）的写法是进场/其他卡变化时 Give，离场/条件失效时 Remove，用同一个 giverID 配对",
+      "CanCardBeBuffed 检查：非隐蔽卡任何位置都能收；未翻开的隐蔽反制卡只能在部分区域",
+      "如果卡原本就有闪击或已有，不重复触发",
+      "没有 bool 输出，因为它不是失败可预期的事；但对比 GiveShock/GiveMobilize/GiveSalvage/GiveBond 等带 qqq 输出，那个 qqq 是未命名占位输出，用处极小"
+    ],
+    "use_for": [
+      "使 1 个单位获得闪击",
+      "部署：若满足条件，获得闪击",
+      "其他友方单位具有闪击（光环）"
+    ],
+    "examples": [
+      "kangaroo_transport：使 1 个英国步兵获得闪击和 +1 重甲：GiveBlitz(目标卡ID, self.cardID)",
+      "valentine_mk_ii：部署：若上回合友方部署过英国步兵，获得闪击：GiveBlitz(self.cardID, self.cardID)",
+      "royal_west_kents：其他友方守护单位具有闪击：配对 RemoveBlitz(目标ID, qqq, self.cardID, false)"
+    ],
+    "confidence": "high",
+    "evidence": "GiveBlitz / RemoveBlitz 反汇编；多张卡面"
+  },
+  "PinUnit": {
+    "summary": "钉住（压制/pin）场上一个单位：该单位暂时无法行动，持续若干回合后自动解除。",
+    "params": {
+      "cardID": "目标单位 ID，必须在场上且是单位",
+      "instigatorID": "引发者 ID，一般 self.cardID，记入 'pinned' 来源名单"
+    },
+    "returns": "",
+    "notes": [
+      "卡面里「压制」对应 PinUnit（pin），而 SuppressUnit 对应卡面「抑制」，两者不同：Pin 是限回合的行动限制，Suppress 是清除关键词和能力的永久抑制",
+      "持续回合数写入 pinnedTurns：目标阵营当前是活跃回合则取 max(原值, 3)，否则 max(原值, 2)，所以大约持续到该卡主人的下一个回合结束前不能行动；ChangedPinnedTurns 可延长，最大 5",
+      "带自定义能力 cantBePinned 的单位不受影响",
+      "对手牌里的卡无效（要求 IsLocatedOnBoard）",
+      "成功后触发有 OnOtherUnitPinned 钩子的卡；解除用 RemovePin"
+    ],
+    "use_for": [
+      "压制 1 个单位",
+      "压制 1 个敌方空军并抽牌",
+      "每个回合开始时压制相邻单位"
+    ],
+    "examples": [
+      "enemy_contact：压制 1 个单位。抽 1 张牌：PinUnit(targetCard.self.cardID, self.cardID)",
+      "blackout：压制 1 个敌方空军，抽 1 张牌：同写法",
+      "forced_surrender：压制 1 个单位，所有被压制的敌方单位额外压制一回合：PinUnit 后配 ChangedPinnedTurns"
+    ],
+    "confidence": "high",
+    "evidence": "PinUnit / RemovePin / ChangedPinnedTurns 反汇编；卡面"
+  },
+  "MakeVeteran": {
+    "summary": "把一个单位升为老兵，套用老兵版本的攻防、费用、重甲和关键词。",
+    "params": {
+      "card": "要升级的卡对象，几乎都填 self（行动后升为老兵）",
+      "qqq": "输出 int：未命名占位，实现不依赖；无实际含义"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "前提：在场上、有老兵版本数据（getHasVeteranUpgrade）、当前不是老兵、防御大于 0；不满足就什么都不做",
+      "效果：用 getStaticVeteranUpgrade 取老兵静态卡，把攻击、防御、行动费用、重甲设为老兵数值（byte(5) 模式），并把闪击、伏击、奋战、动员、冲击、烟幕等标记和 effectType 按老兵卡覆盖；同时 JSON_SetBool 记录 'veteran'",
+      "如果升级后新获得奋战，且本回合还有攻击机会，会补发一次攻击次数",
+      "升级后触发 OnBecomingVeteran，卡面「成为老兵时获得冲击」就挂在该钩子上",
+      "不能对手牌里的卡用，因为要求在场"
+    ],
+    "use_for": [
+      "行动后，升为老兵",
+      "回合开始时，若条件满足升为老兵"
+    ],
+    "examples": [
+      "matilda_mk_iv：本单位冲击后升为老兵：OnAfterAttack: MakeVeteran(self, qqq)",
+      "102_grenadier：行动后升为老兵，并在 OnBecomingVeteran 里 GiveShock(self...)"
+    ],
+    "confidence": "medium",
+    "evidence": "MakeVeteran 反汇编前半段；卡面。后半段（通知、事件）未读完"
+  },
+  "RemoveBlitz": {
+    "summary": "移除闪击：按给予者撤销，或在 giverID<=0 时清掉所有来源。",
+    "params": {
+      "cardID": "目标卡 ID",
+      "qqq": "输出 bool：未命名占位输出，用处极小，不要依赖",
+      "giverID": "要撤销哪个给予者提供的闪击，需和当时 GiveBlitz 的 giverID 一致，一般 self.cardID。<=0 时不看名单，直接把 hasBlitz 置假并清掉整条 blitz 记录（包括本体闪击）",
+      "skipAction": "bool：true=只改状态，不播通知、不触发 OnOtherCardBlitzChanged / OnAbilitiesChanged；官方除压制内部外都填 false"
+    },
+    "returns": "",
+    "notes": [
+      "按给予者撤销：只移除该 giver 的记录，名单还有别人则闪击保留；名单为空才把 hasBlitz 置假",
+      "SuppressMultipleUnits 内部用 giverID=0、skipAction=true 清闪击，所以被抑制的单位连本体闪击都会失去",
+      "状态变化后触发 OnOtherCardBlitzChanged；其他有 ability 监听的卡会收到 OnOtherCardsAbilitiesChanged",
+      "条件型闪击（M2A4 攻击力不小于 3 才有）每次属性变化都 Give/Remove 一遍，用 OnAfterChangeAttack 钩子"
+    ],
+    "use_for": [
+      "失去闪击",
+      "光环/条件消失时撤销闪击",
+      "回合结束撤销临时闪击"
+    ],
+    "examples": [
+      "m2a4：若攻击力不小于 3，具有闪击：OnAfterChangeAttack: RemoveBlitz(self.cardID, qqq, self.cardID, false)（条件不满足时）",
+      "royal_west_kents：其他友方守护单位具有闪击：RemoveBuff 里 RemoveBlitz(临时卡ID, qqq, self.cardID, false)"
+    ],
+    "confidence": "high",
+    "evidence": "RemoveBlitz 反汇编；SuppressMultipleUnits 内部调用"
+  },
+  "GiveFury": {
+    "summary": "给卡添加奋战（可行动两次）关键词，并记录给予者。",
+    "params": {
+      "cardID": "接收者 ID",
+      "giverID": "给予者 ID，一般 self.cardID。大于 0 记入 'fury' 来源名单，同一给予者不会重复叠加"
+    },
+    "returns": "",
+    "notes": [
+      "无持续时间：「直到回合结束」要自己在回合结束处 RemoveFury，火力爆发之类用 AddAttackUntilEndOfTurn 配合",
+      "接收者要通过 CanCardBeBuffed，对场上单位有效，对手牌里的卡也能记录（有 getHasFury 检查）",
+      "常与 ChangeAttack 同时出现：奋战常伴随 +攻击力",
+      "不在场的接收者无效时会打日志 'GiveFury must have a valid card'"
+    ],
+    "use_for": [
+      "使 1 个单位获得奋战",
+      "获得 +X 攻击力和奋战，直到回合结束"
+    ],
+    "examples": [
+      "breakout：使 1 个老兵单位获得奋战和冲击：GiveFury(目标ID, self.cardID) 与 GiveShock",
+      "burst_of_fire：使友方战斗机具有 +1 攻击力和奋战，直到回合结束：GiveFury(self.affectedCard.self.cardID, self.cardID)，回合结束另写 Remove",
+      "yamagata_regiment：若友方没有手牌，具有伏击、闪击和奋战：条件满足 Give，不满足 Remove"
+    ],
+    "confidence": "high",
+    "evidence": "GiveFury 反汇编；卡面"
+  },
+  "GiveGuard": {
+    "summary": "给卡添加守护（敌方必须先攻击它）关键词，并记录给予者；同时让对方烟幕失效。",
+    "params": {
+      "cardID": "接收者 ID",
+      "instigatorID": "给予者 ID，一般 self.cardID。大于 0 时记入 'guard' 来源名单，同一给予者不重复"
+    },
+    "returns": "",
+    "notes": [
+      "获得守护后会自动 RemoveSmokescreen(cardID, instigatorID, true, ...)，守护和烟幕互斥，空投补给写的「失去烟幕」就是这个效果",
+      "成功后调用 UpdateGuarded 刷新相邻单位被守护状态",
+      "无持续时间；回合结束的撤销要用 RemoveGuard",
+      "放在牌库里的卡只记录，不播通知；场上单位才有表现"
+    ],
+    "use_for": [
+      "使 1 个单位获得守护",
+      "移至前线时，获得守护",
+      "回合结束时给相邻单位守护"
+    ],
+    "examples": [
+      "25_panzergrenadier：移至前线时，获得守护：OnMoveToFrontline: GiveGuard(self.cardID, self.cardID)",
+      "supply_drop：使 1 个坦克或步兵获得 +4 防御力和守护，失去烟幕：GiveGuard(tempCard.self.cardID, self.cardID)"
+    ],
+    "confidence": "high",
+    "evidence": "GiveGuard / RemoveGuard 反汇编；卡面"
+  },
+  "GiveShock": {
+    "summary": "给卡添加冲击（攻击后对方无法反击且不受伤）关键词，并记录给予者。",
+    "params": {
+      "cardID": "接收者 ID，常见写法是刚 SpawnCardonBattlefield 出来的 spawnedCardID，或目标卡",
+      "instigatorID": "给予者 ID，一般 self.cardID，记入 'shock' 来源名单",
+      "qqq": "输出 int：未命名占位输出，不依赖"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "无持续时间；撤销用 RemoveShock（不在本组）",
+      "OnBecomingVeteran 里给冲击是最常见的永久型成长写法",
+      "冲击是关键词，抑制（SuppressUnit）会清掉"
+    ],
+    "use_for": [
+      "移至前线时，获得冲击",
+      "成为老兵时获得冲击",
+      "使 1 个单位获得伏击和冲击"
+    ],
+    "examples": [
+      "panzer_i_dak：移至前线时，获得冲击：OnMoveToFrontline: GiveShock(self.cardID, self.cardID, qqq)",
+      "102_grenadier：行动后升为老兵并获得冲击：OnBecomingVeteran: GiveShock(self.cardID, self.cardID, qqq)",
+      "breakout：使 1 个老兵单位获得奋战和冲击"
+    ],
+    "confidence": "medium",
+    "evidence": "GiveShock 反汇编开头与卡面；后半段与 GiveBlitz 同构，推断"
+  },
+  "RemoveFury": {
+    "summary": "移除奋战：按给予者撤销，或 giverID<=0 时清所有来源。",
+    "params": {
+      "cardID": "目标卡 ID",
+      "giverID": "要撤销的给予者 ID，一般 self.cardID；<=0 则整条 fury 清空",
+      "skipAction": "bool：true=不播通知；官方都填 false，只有 SuppressMultipleUnits 内部填 true"
+    },
+    "returns": "",
+    "notes": [
+      "和 RemoveBlitz 同样规则：按名单撤销，名单空了才真正失去奋战",
+      "常紧跟在 RemoveBlitz 后面，用于一次撤销一套关键词",
+      "J7W3 震电：未受伤才有 +2 攻击力和奋战，被压制（OnSuppressed）等时机用它撤"
+    ],
+    "use_for": [
+      "条件消失时失去奋战",
+      "回合结束撤销临时奋战"
+    ],
+    "examples": [
+      "kyushu_j7w3：若未受伤，具有 +2 攻击力和奋战：条件不满足时 RemoveFury(self.cardID, self.cardID, false)",
+      "yamagata_regiment：若友方没有手牌，具有伏击、闪击和奋战：有手牌时 RemoveFury/RemoveBlitz/RemoveAmbush"
+    ],
+    "confidence": "medium",
+    "evidence": "与 RemoveBlitz 同构推断；卡面"
+  },
+  "SuppressUnit": {
+    "summary": "抑制一个单位：剥掉它的关键词和能力，使其变成无能力的空壳（卡面「抑制」）。",
+    "params": {
+      "cardID": "目标单位 ID",
+      "instigatorID": "引发者 ID，一般 self.cardID",
+      "qqq": "输出 bool：未命名占位；SuppressMultipleUnits 里只在异常提前返回时写 false，不要依赖"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "实现就是把目标 ID 包进数组调 SuppressMultipleUnits，规则全在后者",
+      "和 PinUnit 不同：PinUnit 是几回合不能动，Suppress 是永久抑制能力，两个是不同的卡面词（压制 vs 抑制），中文卡面请查证",
+      "对手牌里的卡无效：必须在场上",
+      "带自定义能力 cantBeSuppressed 的卡免疫"
+    ],
+    "use_for": [
+      "抑制 1 个单位",
+      "抑制被本单位攻击的单位",
+      "抑制 1 个敌方单位并抽牌"
+    ],
+    "examples": [
+      "duress：抑制 1 个单位：SuppressUnit(targetCard.self.cardID, self.cardID, qqq)",
+      "h39_swg：抑制被本单位攻击的单位：OnAfterAttack: SuppressUnit(defenderCard.self.cardID, self.cardID, qqq)"
+    ],
+    "confidence": "high",
+    "evidence": "SuppressUnit 与 SuppressMultipleUnits 反汇编"
+  },
+  "GiveAmbush": {
+    "summary": "给卡添加伏击关键词，并记录给予者。",
+    "params": {
+      "cardID": "接收者 ID，也可以是钳击效果里的卡",
+      "giverID": "给予者 ID，一般 self.cardID，记入 'ambush' 来源名单"
+    },
+    "returns": "",
+    "notes": [
+      "无持续时间；撤销用 RemoveAmbush，且常与 RemoveBlitz/RemoveFury 同批",
+      "实现细节与 GiveBlitz 同构，按给予者去重",
+      "钳击（pincer）卡用 OnPincerEffectApplied / Removed 成对 Give/Remove",
+      "手牌里的卡也可以被记录，例如 GetCardsInHandBySide 的循环里给手牌伏击"
+    ],
+    "use_for": [
+      "使 1 个单位获得伏击",
+      "钳击：获得伏击",
+      "手牌中的单位具有伏击"
+    ],
+    "examples": [
+      "128th_rifles：钳击：伏击：OnPincerEffectApplied: GiveAmbush(card.self.cardID, self.cardID)；OnPincerEffectRemoved 配 RemoveAmbush",
+      "decoy_tactics：使 1 个单位获得伏击和冲击：GiveAmbush(targetCard.self.cardID, self.cardID)"
+    ],
+    "confidence": "medium",
+    "evidence": "与 GiveBlitz 同构推断；RemoveAmbush 用法；卡面"
+  },
+  "RemoveImmune": {
+    "summary": "移除免疫（不会受到伤害/不能被指向，视引擎定义）关键词。",
+    "params": {
+      "cardID": "目标卡 ID，常见是友方总部（GetLocationCardBySide 取得）或之前记录在 JSON 里的卡",
+      "giverID": "要撤销的给予者 ID，一般 self.cardID",
+      "qqq": "输出 bool：未命名占位，不依赖",
+      "skipAction": "bool：官方都填 false；SuppressMultipleUnits 内部填 true"
+    },
+    "returns": "",
+    "notes": [
+      "总部也可以被给予免疫：第 8 骑兵团「友方回合中，友方总部具有免疫」在友方回合开始前 Give，回合结束 Remove",
+      "常配 JSON_GetInt 取出之前记录的卡 ID，再 JSON_Clear",
+      "免疫的具体效果（挡住哪类效果）反汇编里未读，未确认"
+    ],
+    "use_for": [
+      "友方回合中总部具有免疫（回合结束时撤销）"
+    ],
+    "examples": [
+      "8th_cavalry_regiment：OnEndOfTurn / OnLeaveBoardOrOwner: RemoveImmune(总部ID, self.cardID, qqq, false)"
+    ],
+    "confidence": "medium",
+    "evidence": "官方 2 例反汇编调用；实现未逐行读"
+  },
+  "GiveImmune": {
+    "summary": "给卡（常是总部）添加免疫关键词，并记录给予者。",
+    "params": {
+      "cardID": "接收者 ID，常见写法是 GetLocationCardBySide 取到的总部 ID",
+      "giverID": "给予者 ID，一般 self.cardID，记入 'immune' 来源名单",
+      "qqq": "输出 bool：未命名占位输出，不依赖"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "无持续时间：按回合限定要在回合开始（OnBeforeStartOfTurn/OnStartOfTurn）Give、回合结束（OnEndOfTurn）Remove 配对",
+      "GiveImmune 后卡常调用 PersistCustomFields / JSON_SetInt 记录被给予的 ID，以便之后取消",
+      "免疫的具体阻挡范围未确认"
+    ],
+    "use_for": [
+      "友方回合中，友方总部具有免疫",
+      "使 1 个单位获得免疫"
+    ],
+    "examples": [
+      "8th_cavalry_regiment：OnEnterPlay / OnBeforeStartOfTurn: GiveImmune(友方总部ID, self.cardID, qqq)；回合结束 RemoveImmune"
+    ],
+    "confidence": "medium",
+    "evidence": "GiveImmune 反汇编前段；卡面"
+  },
+  "RemoveGuard": {
+    "summary": "移除守护关键词，可只撤销某个给予者提供的，也可一次清空所有来源。",
+    "params": {
+      "cardID": "目标卡 ID",
+      "instigatorID": "要撤销的给予者 ID，一般 self.cardID；<=0 时视为清空所有来源",
+      "skipAction": "bool：官方都填 false；SuppressMultipleUnits 内部填 true",
+      "RemoveAllGivers": "bool：true=不管谁给的，守护整个失去（包括本体守护）；false=只撤销 instigatorID 这一个给予者，名单空了才失去"
+    },
+    "returns": "",
+    "notes": [
+      "对敌方的「失去守护」卡（T19 榴弹炮、魔法）都填 true，否则撤不掉对方的来源",
+      "自己光环撤销（OnLoseMobilize、OnGainMobilize 之类）填 false 并用同一个 giver",
+      "守护被移除后会刷新被保护关系，并常接着 RemoveSmokescreen",
+      "「失去守护，直到回合结束」是这个函数加上回合结束时重新 GiveGuard 实现的"
+    ],
+    "use_for": [
+      "使 1 个单位失去守护",
+      "被本单位攻击的单位失去守护，直到回合结束",
+      "移除光环给的守护"
+    ],
+    "examples": [
+      "t19_howitzer：被本单位攻击的单位失去守护：OnBeforeAttack: RemoveGuard(defenderCard.self.cardID, self.cardID, false, true)",
+      "magic：抉择：使 1 个单位失去守护、伏击和烟幕：RemoveGuard(目标, self.cardID, false, true) 加 RemoveAmbush 和 RemoveSmokescreen"
+    ],
+    "confidence": "high",
+    "evidence": "RemoveGuard 反汇编；卡面"
+  },
+  "RemoveAmbush": {
+    "summary": "移除伏击关键词，按给予者撤销或清空。",
+    "params": {
+      "cardID": "目标卡 ID，可以是手牌里的卡（常与 GetCardsInHandBySide 循环配合）",
+      "giverID": "给予者 ID，一般 self.cardID",
+      "skipAction": "bool：官方都填 false，SuppressMultipleUnits 内部填 true",
+      "removeAllGivers": "bool：true=无论是谁给的都清空；false=只撤销 giverID 这一个来源"
+    },
+    "returns": "",
+    "notes": [
+      "对敌方单位用要填 removeAllGivers=true（魔法卡类）",
+      "条件型自带伏击（山形联队）撤销时填 false",
+      "与 RemoveBlitz、RemoveGuard 常成套出现",
+      "对手牌卡有效（OnOtherCardDrawnFromDeck / OnOtherCardDiscarded 钩子里对手牌循环调用）"
+    ],
+    "use_for": [
+      "使 1 个单位失去伏击",
+      "钳击效果解除",
+      "条件消失时撤销伏击"
+    ],
+    "examples": [
+      "128th_rifles：OnPincerEffectRemoved: RemoveAmbush(card.self.cardID, self.cardID, false, false)",
+      "yamagata_regiment：若友方没有手牌，具有伏击、闪击和奋战：OnOtherCardPlayedFromHand: RemoveAmbush(self.cardID, self.cardID, false, false)"
+    ],
+    "confidence": "medium",
+    "evidence": "RemoveAmbush 签名与卡面；实现与 RemoveGuard 同构推断"
+  },
+  "RemovePin": {
+    "summary": "解除单位的压制（pin）状态，清掉所有给予来源并把 pinnedTurns 置 0。",
+    "params": {
+      "card": "目标单位卡对象（不是 ID）",
+      "qqq": "输出 int：未命名占位，不依赖；实现只在末尾赋 0"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "只有目标当前确实被 pin（IsPinned）才有效，否则什么都不做，因此「若其被压制，改为...」这类分支要先判断 IsPinned 再决定，休养（recuperation）用 RemovePin 后检测差异",
+      "清除 'pinned' 来源名单里的每个给予者，并通知客户端 NotifyUnpinUnit",
+      "不会触发抑制（Suppress）的清能力，两个概念不同",
+      "OnEndOfTurn 里用它做「直到回合结束的压制」"
+    ],
+    "use_for": [
+      "移除压制",
+      "完全修复 1 个陆军，若其被压制，移除压制"
+    ],
+    "examples": [
+      "desert_push：完全修复 1 个陆军。若其被压制，移除压制：RemovePin(targetCard, qqq)",
+      "recuperation：+2 攻击力，若被压制改为移除压制并 +4 攻击力：RemovePin(tempCard, qqq) 后看 pin 状态"
+    ],
+    "confidence": "high",
+    "evidence": "RemovePin 反汇编；卡面"
+  },
+  "GiveSmokescreen": {
+    "summary": "给卡（单位或总部）添加烟幕关键词，并记录给予者。",
+    "params": {
+      "cardID": "接收者 ID，可以是总部（GetLocationCardBySide）或支援阵线的单位",
+      "giverID": "给予者 ID，一般 self.cardID。必须大于 0 才记名单"
+    },
+    "returns": "",
+    "notes": [
+      "烟幕与守护互斥：GiveGuard 会自动撤烟幕",
+      "「直到下个友方回合开始」靠卡自己在 OnStartOfTurn 里 RemoveSmokescreen 实现（1st_marines、depth_charges 都是这样），本函数无持续时间参数",
+      "转移目标（diversion）这类只允许非守护陆军，条件写在目标合法判断里"
+    ],
+    "use_for": [
+      "使支援阵线 1 个非守护陆军获得烟幕",
+      "使友方总部具有烟幕，直到下个友方回合开始"
+    ],
+    "examples": [
+      "diversion：使支援阵线 1 个非守护陆军获得烟幕，抽 1 张牌：GiveSmokescreen(targetCard.self.cardID, self.cardID)",
+      "1st_marines：移至前线时，使友方总部具有烟幕：GiveSmokescreen(GetLocationCardBySide 取的总部ID, self.cardID)，OnStartOfTurn 再 RemoveSmokescreen"
+    ],
+    "confidence": "medium",
+    "evidence": "GiveSmokescreen 反汇编前段；卡面"
+  },
+  "RemoveSmokescreen": {
+    "summary": "移除烟幕关键词。",
+    "params": {
+      "cardID": "目标卡 ID，常由 JSON_GetInt 取出之前记录的卡 ID（总部）",
+      "giverID": "给予者 ID，一般 self.cardID",
+      "RemoveAllGivers": "bool：true=清空所有来源；false=只撤销 giverID 提供的那一份。官方多数填 false（总部烟幕的配对撤销），GiveGuard 内部调用填 true",
+      "skipAction": "bool：官方都填 false；SuppressMultipleUnits 内部填 true"
+    },
+    "returns": "",
+    "notes": [
+      "与 RemoveGuard 参数顺序不同：这里 RemoveAllGivers 在 skipAction 前面，抄写时留意",
+      "常在 OnStartOfTurn 里调用，实现「直到下个友方回合开始」",
+      "魔法卡等「失去烟幕」填 true"
+    ],
+    "use_for": [
+      "烟幕持续到下个友方回合开始",
+      "使 1 个单位失去烟幕"
+    ],
+    "examples": [
+      "1st_marines：OnStartOfTurn: RemoveSmokescreen(JSON 取出的总部ID, self.cardID, false, false)",
+      "depth_charges：额外获得 1 个指挥点槽，总部烟幕到下个友方回合开始：同写法"
+    ],
+    "confidence": "medium",
+    "evidence": "官方调用与 GiveGuard 内部调用；参数名；实现未逐行读"
+  },
+  "GiveMobilize": {
+    "summary": "给单位添加动员关键词（离场时可以回到手牌/再次动员，具体由引擎定义）。",
+    "params": {
+      "cardID": "接收者 ID",
+      "instigatorID": "引发者 ID，一般 self.cardID",
+      "qqq": "输出 int：失败路径（接收者已有动员）写 0，成功路径不写；不是成功标志，不要依赖"
+    },
+    "returns": "qqq 只在已拥有动员时置 0",
+    "notes": [
+      "与 GiveBlitz 不同：不记给予者名单，直接 hasMobilize=true 并加 GameplayTag ability.mobilize，所以没有「按来源撤销」；撤销要用 RemoveMobilize，且无法区分来源",
+      "已有动员的卡再给会打日志 'GiveMobilize must have a valid target' 并返回",
+      "如果单位当前被抑制（isSuppressed），不触发 OnAbilitiesChanged，否则会广播",
+      "成功后调用接收者自己的 OnGainMobilize 钩子；如果有动员相关守护逻辑（OnLoseMobilize/OnGainMobilize 里 RemoveGuard）会自行处理",
+      "动员本身永久（没有持续时间）"
+    ],
+    "use_for": [
+      "使 1 个友方单位获得动员",
+      "友方回合结束时使相邻单位获得动员"
+    ],
+    "examples": [
+      "sortie：抉择：使 1 个友方单位获得动员：GiveMobilize(targetCard.self.cardID, self.cardID, qqq)",
+      "2e_rima：友方回合结束时，使相邻单位获得动员：OnEndOfTurn 对 GetAdjacentCards 的每个 GiveMobilize"
+    ],
+    "confidence": "high",
+    "evidence": "GiveMobilize 反汇编；卡面"
+  },
+  "GiveSalvage": {
+    "summary": "给卡添加收缴（被消灭时我方收缴该牌）关键词，并记录给予者。",
+    "params": {
+      "cardID": "接收者 ID",
+      "instigatorID": "给予者 ID，一般 self.cardID，记入 'salvage' 来源名单",
+      "qqq": "输出 int：未命名占位，不依赖；不是成功标志"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "已有收缴（hasSalvage）会打日志 'GiveSalvage must have a valid target' 并返回，不重复叠加",
+      "没有持续时间；条件型收缴（RAF 米切尔：被守护时具有收缴）在位置变化钩子里 Give/Remove 配对",
+      "实际收缴操作是 SalvageMultipleUnits；这里只是给标记"
+    ],
+    "use_for": [
+      "使 1 个单位获得收缴",
+      "若被守护，具有收缴"
+    ],
+    "examples": [
+      "entrenched：使 1 个友方守护单位获得 +3 攻击力、奋战和收缴：GiveSalvage(tempCard.self.cardID, self.cardID, qqq)",
+      "raf_mitchell：若被守护，具有收缴：OnOtherCardLocationMoved: GiveSalvage(self.cardID, self.cardID, qqq)；失去守护则 RemoveSalvage"
+    ],
+    "confidence": "high",
+    "evidence": "GiveSalvage 反汇编；卡面"
+  },
+  "AddIntelToCard": {
+    "summary": "给卡增减情报（intel/cipher）计数，范围夹在 0 到 9。",
+    "params": {
+      "cardID": "目标卡 ID，必须大于 0",
+      "instigatorID": "引发者 ID，一般 self.cardID",
+      "amount": "要加的数量，可为负数；0 不做事。结果 cipher 被夹在 [0, 9]",
+      "qqq": "输出 int：未命名占位，不依赖"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "卡面看不到情报字样，官方只有 1 张卡用到（5 处调用，amount 为 1 或 -1）",
+      "存放在卡的 cipher 字段，不是关键词，不进 receivedAbilities 名单",
+      "不检查卡是否在场，手牌、牌库里的卡也能加（调用点在 OnOtherCardDrawnFromDeck、OnOtherCardSpawnedInHand 等）",
+      "情报数值的卡面含义和上限效果由使用它的卡自己解释，未确认"
+    ],
+    "use_for": [
+      "给手牌里的卡累计情报计数"
+    ],
+    "examples": [
+      "（唯一用卡的内部名在示例统计里为空；调用位置包括 OnEnterPlay、OnLeaveBoardOrOwner、OnOtherCardDrawnFromDeck、OnOtherCardReset、OnOtherCardSpawnedInHand，amount=1 或 -1）"
+    ],
+    "confidence": "medium",
+    "evidence": "AddIntelToCard 反汇编（含夹取 0..9）；无中文卡面可对照"
+  },
+  "GiveRandomCombatKeyword": {
+    "summary": "给卡随机一个尚未拥有的对战词条（闪击/伏击/冲击/守护/烟幕/奋战/免疫等 ECombatKeyword 之一）。",
+    "params": {
+      "cardID": "接收者 ID",
+      "instigatorID": "引发者 ID，一般 self.cardID",
+      "keywordGiven": "输出：实际给予的词条（ECombatKeyword 枚举值）",
+      "success": "输出 bool：是否给成功。目标不能被 buff、没有可给的词条时为 false，此时 keywordGiven 无意义"
+    },
+    "returns": "keywordGiven=给了哪个词条，success=是否成功",
+    "notes": [
+      "实现遍历 8 个 ECombatKeyword 取值，排除 0 和 7（无/不可给的值），在目标没有的词条里随机选一个，再分别调 GiveBlitz/GiveGuard 等对应的 Give",
+      "这里是 Give 带输出 bool 的典型情形：因为随机，调用方需要知道给了什么和有没有给成，才能写「然后若其对战词条数不小于 2，抽 1 张牌」",
+      "给予者就是 instigatorID，同一给予者不会重复",
+      "不能对手牌卡以外的无效目标"
+    ],
+    "use_for": [
+      "使 1 个单位获得 1 个随机对战词条",
+      "其他友方单位部署时，使其获得随机词条"
+    ],
+    "examples": [
+      "forged_in_fire：使 1 个单位获得 1 个随机对战词条，然后若词条数不小于 2 抽牌：GiveRandomCombatKeyword(targetCard.self.cardID, self.cardID, keywordGiven, success)",
+      "77th_guards：其他友方单位部署或加入时，使其获得 1 个随机对战词条：GiveRandomCombatKeyword(cardPlayed.self.cardID, self.cardID, ...)"
+    ],
+    "confidence": "medium",
+    "evidence": "GiveRandomCombatKeyword 反汇编前段；卡面。尾部分支未读完"
+  },
+  "ResetUnitOperations": {
+    "summary": "让一个在场单位本回合重新拥有行动机会：移动次数 1，攻击次数 1（有奋战则 2）。",
+    "params": {
+      "cardID": "目标单位 ID，必须在场且是单位",
+      "giverID": "引发者 ID，一般 self.cardID",
+      "qqq": "输出 bool：未命名占位，不依赖"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "直接把 movementLeft 设为 1，attackLeft 设为 1；有奋战（getHasFury）则设为 2",
+      "是「设为」不是「增加」：如果单位本来还有剩余次数，会被改回这个固定值",
+      "对手牌或牌库里的卡无效",
+      "灰猎犬师写在 OnAfterAttack：攻击并消灭单位后再次行动"
+    ],
+    "use_for": [
+      "本回合此单位能再次行动",
+      "攻击并消灭单位后，能再次行动"
+    ],
+    "examples": [
+      "windhund_division：攻击并消灭单位后能再次行动：OnAfterAttack: ResetUnitOperations(self.cardID, self.cardID, qqq)",
+      "tactical_withdrawal：使前线 1 个友方单位撤退，完全修复，本回合此单位能再次行动：ResetUnitOperations(Target Card.self.cardID, self.cardID, qqq)"
+    ],
+    "confidence": "high",
+    "evidence": "ResetUnitOperations 反汇编；卡面"
+  },
+  "RemoveSalvage": {
+    "summary": "移除收缴关键词。",
+    "params": {
+      "cardID": "目标卡 ID",
+      "instigatorID": "给予者 ID，一般 self.cardID",
+      "qqq": "输出 int：未命名占位，不依赖",
+      "skipAction": "bool：官方都填 false"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "和 GiveSalvage 配对，条件型收缴用",
+      "具体是否按给予者撤销、是否清本体收缴：未读实现，按 RemoveBlitz 类推",
+      "官方只有米切尔 1 张卡用，在 OnCardLocationMoved 里"
+    ],
+    "use_for": [
+      "条件消失时撤销收缴"
+    ],
+    "examples": [
+      "raf_mitchell：若被守护，具有收缴：OnOtherCardLocationMoved: RemoveSalvage(self.cardID, self.cardID, qqq, false)"
+    ],
+    "confidence": "low",
+    "evidence": "只看到签名与 1 张卡用法，实现没读"
+  },
+  "SuppressMultipleUnits": {
+    "summary": "批量抑制一组场上单位：清除它们的关键词和能力，使其变成纯白板；这是 SuppressUnit 的真正实现。",
+    "params": {
+      "cardsToSuppress": "要抑制的卡 ID 数组（Array<Int>），签名带 ▶ 但实现是直接读取；通常是 self.unitsToSuppress 之类的自定义字段或临时数组",
+      "instigatorID": "引发者 ID，一般 self.cardID",
+      "qqq": "输出 bool：未命名占位，只在异常提前返回时写 false，不依赖"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "只对在场且没有 cantBeSuppressed 的卡生效，对手牌卡无效",
+      "每张被抑制的卡：isSuppressed=true；若原先未抑制，触发所有有 OnOtherCardSuppressed 钩子的卡；若是未翻开的隐蔽卡会被强制翻开（RevealCard）",
+      "清理动作：RemoveGuard/Fury/Blitz/Immune/Alpine/Ambush/Mobilize/Smokescreen/Salvage/Shock 全部以 giverID=0、skipAction=true 调用；重甲归零；hasDestruction=false；exileNation 清零；钳击也被解除。也就是说抑制会清掉所有关键词，包括印刷自带的",
+      "独立混成第三十八旅团用法：进场和失去指挥点槽时把本单位若干份拷贝收集到 unitsToSuppress 数组再整批抑制"
+    ],
+    "use_for": [
+      "抑制若干单位",
+      "若复制数不小于 N，抑制本单位"
+    ],
+    "examples": [
+      "38th_independent：OnEnterPlay / OnAfterExtraKreditSlotGain: SuppressMultipleUnits(self.unitsToSuppress, self.cardID, qqq)"
+    ],
+    "confidence": "high",
+    "evidence": "SuppressMultipleUnits 反汇编（含清理序列）；SuppressUnit 对其转调"
+  },
+  "GiveBond": {
+    "summary": "给卡添加协力（bond）关键词，并记录给予者；手牌、牌库里的卡也能给。",
+    "params": {
+      "cardID": "接收者 ID，常见是手牌选中目标（handTargetCardID）或牌库数组里的 Array_Get_Item",
+      "instigatorID": "给予者 ID，一般 self.cardID，记入 'ability.bond' 来源名单",
+      "qqq": "输出 int：未命名占位，不依赖"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "对手牌和牌库的卡都有效（卡面「使卡组中的所有日本牌获得协力」「选择手中的 1 张单位」）；通过 CanCardBeBuffed 检查",
+      "实现以 GameplayTag ability.bond 的方式记，已有 bond（HasBond）则不重复",
+      "撤销用 RemoveBond（配给制写：使所有友方手牌失去协力）",
+      "获得后通知并触发 ExecuteOnOtherCardsAbilitiesChanged"
+    ],
+    "use_for": [
+      "使手牌中的单位获得协力",
+      "使卡组中的所有某国牌获得协力"
+    ],
+    "examples": [
+      "kings_african_rifles：部署：选择手中的 1 张单位。若其具有协力，+3+3，否则 +1+1 和协力：OnHandTargetSelected: GiveBond(handTargetCardID, self.cardID, qqq)",
+      "way_of_subjects：使卡组中的所有日本牌获得协力：遍历牌库每张 GiveBond(item.self.cardID, self.cardID, qqq)"
+    ],
+    "confidence": "high",
+    "evidence": "GiveBond 反汇编；卡面"
+  },
+  "SalvageMultipleUnits": {
+    "summary": "批量收缴一组单位：把它们加入收缴者（引发者所在阵营）的手牌。",
+    "params": {
+      "cardsToSalvage": "要收缴的卡 ID 数组（Array<Int>），签名带 ▶ 但实现读取它；常见是 MakeArray 包 1 张或 self.affectedUnits",
+      "instigatorID": "引发者 ID，用来决定收缴方的阵营和手牌位置（取 instigator 卡的 side，求手牌 location）",
+      "qqq": "输出 bool：未命名占位，不依赖"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "实现取收缴者阵营的手牌区，对每个目标新建/移入手牌；具体是复制卡还是移动原卡、手牌满时的处理，未读完，未确认",
+      "官方例卡是穿云破雾：对单位造成 1 点伤害，若其在本回合被消灭则收缴，写在 OnOtherCardDestroyed 里",
+      "和 GiveSalvage 区别：GiveSalvage 是关键词标记，由引擎在单位被消灭时调用收缴；本函数是主动执行收缴"
+    ],
+    "use_for": [
+      "若其在本回合被消灭，将其收缴",
+      "被消灭的单位被我方收缴到手牌"
+    ],
+    "examples": [
+      "out_of_the_mist：对 1 个单位造成 1 点伤害。若其在本回合被消灭，将其收缴：OnOtherCardDestroyed: SalvageMultipleUnits(MakeArray[被消灭的卡ID], self.cardID, qqq)"
+    ],
+    "confidence": "low",
+    "evidence": "只读到实现开头（取手牌区和循环）；仅 2 张卡"
+  },
+  "GiveAlpine": {
+    "summary": "给卡添加高山关键词，并记录给予者；用于让特定卡种（轻步兵）具有高山。",
+    "params": {
+      "cardID": "接收者 ID，常见写法 self.TempCard.self.cardID（循环到的卡）",
+      "qqq": "输出 int：未命名占位，不依赖。注意参数顺序：它夹在 cardID 和 giverID 中间",
+      "giverID": "给予者 ID，一般 self.cardID。必须大于 0 才记名单"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "参数顺序与其他 Give 不同：（cardID, ▶qqq, giverID）",
+      "通过 CanCardBeBuffed 检查，同一给予者不重复",
+      "光环型：OnOtherCardCreatedAlterCard 里对新出现的轻步兵 Give，OnLeaveBoardOrOwner 里 RemoveAlpine 撤销",
+      "高山关键词本身的规则效果（移动/攻击加成）未确认"
+    ],
+    "use_for": [
+      "友方「某种单位」具有高山（光环）"
+    ],
+    "examples": [
+      "67th_baranovichi：友方轻步兵具有山地：OnOtherCardCreatedAlterCard / GiveAlpineToLightInfantry: GiveAlpine(TempCard.self.cardID, qqq, self.cardID)"
+    ],
+    "confidence": "medium",
+    "evidence": "GiveAlpine 反汇编前段；1 张卡用法"
+  },
+  "RemoveAlpine": {
+    "summary": "移除高山关键词。",
+    "params": {
+      "cardID": "目标卡 ID",
+      "qqq": "输出 int：未命名占位，不依赖。注意夹在 cardID 和 skipAction 之间",
+      "skipAction": "bool：官方都填 false，SuppressMultipleUnits 内部填 true",
+      "giverID": "要撤销的给予者 ID，一般 self.cardID；SuppressMultipleUnits 内部填 0 表示清所有来源"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "参数顺序为（cardID, ▶qqq, skipAction, giverID），不同于其他 Remove*",
+      "与 GiveAlpine 配对，光环离场时对所有曾经给过的单位撤销"
+    ],
+    "use_for": [
+      "光环离场后撤销高山"
+    ],
+    "examples": [
+      "67th_baranovichi：OnLeaveBoardOrOwner / OnOtherCardLeaveBoardOrOwner: RemoveAlpine(单位ID, qqq, false, self.cardID)"
+    ],
+    "confidence": "medium",
+    "evidence": "官方调用；SuppressMultipleUnits 内部调用；实现未读"
+  },
+  "ChangedPinnedTurns": {
+    "summary": "增减单位剩余被压制的回合数，结果夹在 0 到 5。",
+    "params": {
+      "cardID": "目标单位 ID，必须在场且是单位",
+      "instigatorID": "引发者 ID，一般 self.cardID",
+      "turnsToChange": "要增加的回合数，可为负；官方填 2。新值 = 原 pinnedTurns + turnsToChange，夹到 [0,5]",
+      "qqq": "输出 int：未命名占位，不依赖"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "它改的是 pinnedTurns 数值，不记给予者；对没被压制的单位加正数也会让 pinnedTurns>0，相当于直接压制，不过没有走 PinUnit 的 OnOtherUnitPinned 通知，所以要延长已压制单位时先判断 IsPinned",
+      "逼迫投降里先对目标 PinUnit，再对所有已被压制的敌方单位 ChangedPinnedTurns 2，字面「额外压制一回合」实现为加 2 回合数值，注意是 2 不是 1，这与卡面差一，原因是 pinnedTurns 的计数口径（见 PinUnit：自己回合 3、否则 2）未确认",
+      "对手牌里的卡无效"
+    ],
+    "use_for": [
+      "所有被压制的敌方单位额外压制若干回合"
+    ],
+    "examples": [
+      "forced_surrender：压制 1 个单位。所有被压制的敌方单位额外压制一回合：对每个被压制的敌方单位 ChangedPinnedTurns(unitID, self.cardID, 2, qqq)"
+    ],
+    "confidence": "medium",
+    "evidence": "ChangedPinnedTurns 反汇编；1 张卡"
+  },
+  "RemoveBond": {
+    "summary": "移除协力关键词。",
+    "params": {
+      "cardID": "目标卡 ID，官方用于手牌卡",
+      "instigatorID": "给予者/引发者 ID，一般 self.cardID",
+      "qqq": "输出 int：未命名占位，不依赖"
+    },
+    "returns": "无有效输出",
+    "notes": [
+      "只有 1 张卡用，对手牌里每张卡循环调用；实现未读，按 GiveBond 的 ability.bond 标签推断移除该标签",
+      "是否按给予者撤销、能否撤掉印刷自带的协力：未确认（配给制「使所有友方手牌失去协力」暗示可以撤掉本体）"
+    ],
+    "use_for": [
+      "使所有友方手牌失去协力"
+    ],
+    "examples": [
+      "rationing：抉择：使所有友方手牌失去协力：遍历 GetCardsInHandBySide，对每张 RemoveBond(item.self.cardID, self.cardID, qqq)"
+    ],
+    "confidence": "low",
+    "evidence": "只有签名和 1 张卡面；实现没读"
+  }
+}

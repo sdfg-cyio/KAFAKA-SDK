@@ -1,0 +1,9 @@
+name = "pick_art"
+base = "Japan/CallToArms/events/card_event_raiding_group"
+kredits = 0
+tags = ["autoplay"]
+title_zh = "炮兵"
+title_en = "ARTILLERY"
+text_zh = "使用。开发 1 个特质：守护、烟幕或狂怒。"
+text_en = "Autoplay. Discover a trait: Guard, Smokescreen or Fury."
+effect = "kc:discover=card_event_zm__art_guard,card_event_zm__art_smoke,card_event_zm__art_fury"

@@ -1,0 +1,19 @@
+# 指令：遍历敌方单位，按防御力筛选后消灭。底板租借法案只有打出时一个事件，replace 掉原来的「抽 4 张」
+name = "sweeper"
+base = "Britain/Allegiance/events/card_event_lend_lease"
+kredits = 5
+title_zh = "肃清"
+title_en = "MOP-UP"
+text_zh = "消灭所有防御力不高于 2 的敌方单位。"
+text_en = "Destroy all enemy units with 2 or less defense."
+
+[effects.OnPlayedFromHand]
+code = '''
+GetCardsOnBoardBySide(side=enemy, unitsOnly=true, cards->foes)
+for $u in $foes
+    $u.getTotalDefense(totalDefense->d)
+    if $d <= 2
+        DestroyCard(card=$u)
+    end
+end
+'''

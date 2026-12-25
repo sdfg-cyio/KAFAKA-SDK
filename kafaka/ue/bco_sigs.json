@@ -1,0 +1,1135 @@
+{
+ "GetOppositeSide": {
+  "calls": 789,
+  "params": [
+   {
+    "name": "oppositeSide",
+    "type": "Enum<ESideEnum>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsUnit": {
+  "calls": 611,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getTotalKreditCost": {
+  "calls": 73,
+  "params": [
+   {
+    "name": "totalKreditCost",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsLocatedInHand": {
+  "calls": 137,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "isBuffedByCard": {
+  "calls": 148,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Int",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "self.cardID"
+    ]
+   },
+   {
+    "name": "isBuffed",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsLocatedOnBoard": {
+  "calls": 823,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getHasGameplayTag": {
+  "calls": 85,
+  "params": [
+   {
+    "name": "p1",
+    "type": "?",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "/Script/GameplayTags.GameplayTag{name:subtype.navy}",
+     "/Script/GameplayTags.GameplayTag{name:subtype.spitfire}",
+     "/Script/GameplayTags.GameplayTag{name:subtype.rain}"
+    ]
+   },
+   {
+    "name": "hasTag",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsVeteran": {
+  "calls": 85,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "false",
+     "true"
+    ]
+   },
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getTotalAttack": {
+  "calls": 93,
+  "params": [
+   {
+    "name": "totalAttack",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsFighter": {
+  "calls": 28,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsLocation": {
+  "calls": 77,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsInfantry": {
+  "calls": 95,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsLocatedInDeck": {
+  "calls": 54,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getKreditTempBuffAmount": {
+  "calls": 11,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Int",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "self.cardID"
+    ]
+   },
+   {
+    "name": "tempAmount",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getAndDecryptKredit": {
+  "calls": 80,
+  "params": [
+   {
+    "name": "decryptedKredit",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsAirUnit": {
+  "calls": 100,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsOrder": {
+  "calls": 68,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ShouldGotchaTrigger": {
+  "calls": 56,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "L:cardAttacking",
+     "L:K2Node_Event_cardPlayed",
+     "L:K2Node_Event_cardMoved"
+    ]
+   },
+   {
+    "name": "shouldIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "HasCustomAbility": {
+  "calls": 43,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Str",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "'cantRetreat'",
+     "'cantBePinned'",
+     "'cantBeSuppressed'"
+    ]
+   },
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getTotalOperationCost": {
+  "calls": 39,
+  "params": [
+   {
+    "name": "totalOperationCost",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsSideActive": {
+  "calls": 263,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "self.side",
+     "L:CallFunc_GetOppositeSide_oppositeSide",
+     "L:CallFunc_GetOppositeSide_oppositeSide_1"
+    ]
+   },
+   {
+    "name": "active",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsGroundUnit": {
+  "calls": 46,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsSameSideUnit": {
+  "calls": 157,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "self.side",
+     "L:CallFunc_GetOppositeSide_oppositeSide",
+     "L:CallFunc_GetOppositeSide_oppositeSide_6"
+    ]
+   },
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsBomber": {
+  "calls": 39,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsTank": {
+  "calls": 97,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getAndDecryptAttack": {
+  "calls": 37,
+  "params": [
+   {
+    "name": "decryptedAttack",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getTotalDefense": {
+  "calls": 192,
+  "params": [
+   {
+    "name": "totalDefense",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsPinned": {
+  "calls": 17,
+  "params": [
+   {
+    "name": "isPinned",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getHasBlitz": {
+  "calls": 9,
+  "params": [
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getHasGuard": {
+  "calls": 9,
+  "params": [
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getCardsBuffedByThisCard": {
+  "calls": 25,
+  "params": [
+   {
+    "name": "cards",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "HasCustomAbilityFromCard": {
+  "calls": 67,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Str",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "'trigger'",
+     "'destruction'",
+     "'passive'"
+    ]
+   },
+   {
+    "name": "p2",
+    "type": "Int",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "self.cardID"
+    ]
+   },
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "WhichChooseOne": {
+  "calls": 71,
+  "params": [
+   {
+    "name": "Branches",
+    "type": "Enum<EnumChooseOneCardBeingPlayed>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getAttackTempBuffAmount": {
+  "calls": 14,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Int",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "self.cardID"
+    ]
+   },
+   {
+    "name": "tempAmount",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsForecastCard": {
+  "calls": 3,
+  "params": [
+   {
+    "name": "isForecastCard",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "HasBond": {
+  "calls": 7,
+  "params": [
+   {
+    "name": "hasIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "CustomName2HasAttribute": {
+  "calls": 115,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Str",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "'frontOwned'",
+     "'frontlineTime'",
+     "'played'"
+    ]
+   },
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "CustomName2Add": {
+  "calls": 90,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Str",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "L:CallFunc_Conv_IntToString_ReturnValue",
+     "'frontOwned'",
+     "'played'"
+    ]
+   }
+  ]
+ },
+ "CustomName2Remove": {
+  "calls": 25,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Str",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "'played'",
+     "'tigerTurn'",
+     "'boosted'"
+    ]
+   }
+  ]
+ },
+ "CampaignSetText": {
+  "calls": 211,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Text",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "L:Temp_text_Variable",
+     "L:Temp_text_Variable_2",
+     "L:Temp_text_Variable_1"
+    ]
+   },
+   {
+    "name": "p2",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "true",
+     "false"
+    ]
+   }
+  ]
+ },
+ "CampaignAddKreditCost": {
+  "calls": 79,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Int",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "-1",
+     "-2"
+    ]
+   },
+   {
+    "name": "p2",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "false",
+     "true"
+    ]
+   },
+   {
+    "name": "p3",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "false",
+     "true"
+    ]
+   }
+  ]
+ },
+ "HasCampaignUpgrade": {
+  "calls": 247,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Int",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "1",
+     "2",
+     "6"
+    ]
+   },
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsArtillery": {
+  "calls": 14,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "CustomName1Add": {
+  "calls": 14,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Str",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "'cantBeTargetedByEnemyOrder'",
+     "'CanMoveAndAttackInTheSameTurn'",
+     "'cantBeAttackedBy:ground'"
+    ]
+   }
+  ]
+ },
+ "CustomName1HasAttribute": {
+  "calls": 9,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Str",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "'hqDamage'",
+     "'CanMoveAndAttackInTheSameTurn'",
+     "'StopDestructionEffect'"
+    ]
+   },
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "CampaignAddDefense": {
+  "calls": 59,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Int",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "1",
+     "2",
+     "-2"
+    ]
+   },
+   {
+    "name": "p2",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "true",
+     "false"
+    ]
+   }
+  ]
+ },
+ "CampaignAddAttack": {
+  "calls": 59,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Int",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "1",
+     "2",
+     "3"
+    ]
+   },
+   {
+    "name": "p2",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "true",
+     "false"
+    ]
+   }
+  ]
+ },
+ "CampaignSetOpCost": {
+  "calls": 5,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Int",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "0",
+     "1"
+    ]
+   },
+   {
+    "name": "p2",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "true",
+     "false"
+    ]
+   }
+  ]
+ },
+ "CampaignAddAmbush": {
+  "calls": 16,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "false",
+     "true"
+    ]
+   }
+  ]
+ },
+ "CampaignAddBlitz": {
+  "calls": 23,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "true",
+     "false"
+    ]
+   }
+  ]
+ },
+ "CampaignAddGuard": {
+  "calls": 14,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "false",
+     "true"
+    ]
+   }
+  ]
+ },
+ "CampaignAddFury": {
+  "calls": 7,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "true",
+     "false"
+    ]
+   }
+  ]
+ },
+ "CampaignAddSmokescreen": {
+  "calls": 10,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "false",
+     "true"
+    ]
+   }
+  ]
+ },
+ "GetCombatKeywords": {
+  "calls": 15,
+  "params": [
+   {
+    "name": "keywords",
+    "type": "Array<Enum<ECombatKeyword>>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "numberOfKeywords",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "CampaignRemoveMobilize": {
+  "calls": 1,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "true"
+    ]
+   }
+  ]
+ },
+ "IsUnrevealedCovertCard": {
+  "calls": 19,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsGotcha": {
+  "calls": 16,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getTotalHeavyArmor": {
+  "calls": 14,
+  "params": [
+   {
+    "name": "totalHeavyArmor",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "hasActivePincerEffect": {
+  "calls": 3,
+  "params": [
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getHasShock": {
+  "calls": 7,
+  "params": [
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "CustomName1Remove": {
+  "calls": 8,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Str",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "'CanMoveAndAttackInTheSameTurn'",
+     "'cantBeAttackedBy:ground'",
+     "'StopDestructionEffect'"
+    ]
+   }
+  ]
+ },
+ "GetCustomName2Attributes": {
+  "calls": 17,
+  "params": [
+   {
+    "name": "attributes",
+    "type": "Array<Str>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "CampaignAddOpCost": {
+  "calls": 19,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Int",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "-1"
+    ]
+   },
+   {
+    "name": "p2",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "false",
+     "true"
+    ]
+   }
+  ]
+ },
+ "getHasAlpine": {
+  "calls": 11,
+  "params": [
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getHasSmokescreen": {
+  "calls": 1,
+  "params": [
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsDamaged": {
+  "calls": 15,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsExile": {
+  "calls": 15,
+  "params": [
+   {
+    "name": "isIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "HasIntel": {
+  "calls": 2,
+  "params": [
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getHasAmbush": {
+  "calls": 2,
+  "params": [
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getHasVeteranUpgrade": {
+  "calls": 2,
+  "params": [
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getStaticVeteranUpgrade": {
+  "calls": 2,
+  "params": [
+   {
+    "name": "staticVeteranCard",
+    "type": "Object<BaseCardObject>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "CampaignAddMobilize": {
+  "calls": 2,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "false"
+    ]
+   }
+  ]
+ },
+ "getHasImmune": {
+  "calls": 1,
+  "params": [
+   {
+    "name": "doesIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "CampaignRemoveSmokescreen": {
+  "calls": 1,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "true"
+    ]
+   }
+  ]
+ },
+ "CampaignIncreaseHeavyArmor": {
+  "calls": 1,
+  "params": [
+   {
+    "name": "p1",
+    "type": "Int",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "1"
+    ]
+   },
+   {
+    "name": "p2",
+    "type": "Bool",
+    "dir": "in",
+    "default": null,
+    "examples": [
+     "true"
+    ]
+   }
+  ]
+ }
+}

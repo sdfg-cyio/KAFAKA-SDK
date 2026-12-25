@@ -1,0 +1,9 @@
+# 指令卡：底板租借法案只当容器，效果整段重写（第二档原语序列）。AI 模型见 ai/cards.py
+name = "supply_surge"
+base = "Britain/Allegiance/events/card_event_lend_lease"
+kredits = 2
+title_zh = "补给潮"
+title_en = "SUPPLY SURGE"
+text_zh = "将 1 张生产和 1 张计划加入手牌，抽 1 张牌。"
+text_en = "Add a Production and a Plan to your hand. Draw a card."
+effect = "kc:spawn_hand=card_event_production;spawn_hand=card_event_plan;draw=1"

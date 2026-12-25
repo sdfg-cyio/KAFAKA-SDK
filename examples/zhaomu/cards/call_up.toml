@@ -1,0 +1,9 @@
+# 主卡：开发 1 张兵种选项卡。底板挺进集团自带固定 3 张候选的开发，候选换成下面 3 张选项卡
+name = "call_up"
+base = "Japan/CallToArms/events/card_event_raiding_group"
+kredits = 2
+title_zh = "征召令"
+title_en = "CALL-UP"
+text_zh = "开发 1 个兵种：步兵、炮兵或坦克。再开发 1 个特质，将带有该特质的此兵种单位加入手牌。"
+text_en = "Discover a branch: Infantry, Artillery or Tank. Then discover a trait and add a unit of that branch with it to your hand."
+effect = "kc:discover=card_event_zm__pick_inf,card_event_zm__pick_art,card_event_zm__pick_tank"

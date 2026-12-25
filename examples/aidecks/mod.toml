@@ -1,0 +1,6 @@
+id = "aidecks"
+name = "AI 卡组示例"
+version = "0.1.0"
+author = "KAFAKA"
+kafaka = "2.6"
+description = "两套 AI 卡组：德芬谜语（简单，170 行）和英德断水（复杂，带大量钩子），由内置卡组迁移而来，打法和内置版完全一致。没有新卡"

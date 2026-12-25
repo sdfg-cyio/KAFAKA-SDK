@@ -1,0 +1,467 @@
+{
+ "ALBACORE_MISS_V": {
+  "decks": [
+   "britain_air"
+  ],
+  "kind": "const",
+  "sig": "float"
+ },
+ "ARADO_DRAW_BONUS": {
+  "decks": [
+   "germany_panzer"
+  ],
+  "kind": "const",
+  "sig": "float"
+ },
+ "BANK_V": {
+  "decks": [
+   "germany_alpine"
+  ],
+  "kind": "const",
+  "sig": "float"
+ },
+ "BURN_V": {
+  "decks": [
+   "britain_air",
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_meteor",
+   "britain_stranglehold",
+   "japan_burst"
+  ],
+  "kind": "const",
+  "sig": "float"
+ },
+ "CORE": {
+  "decks": [
+   "britain_air",
+   "britain_buffs",
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_meteor",
+   "britain_stranglehold",
+   "germany_alpine",
+   "germany_panzer",
+   "germany_ramp",
+   "germany_riddle",
+   "japan_air",
+   "japan_burst",
+   "japan_legion",
+   "soviet_control",
+   "soviet_convert",
+   "soviet_light",
+   "usa_assault",
+   "usa_ramp"
+  ],
+  "kind": "const",
+  "sig": "卡名列表"
+ },
+ "DEVELOP_POOL": {
+  "decks": [
+   "germany_riddle"
+  ],
+  "kind": "const",
+  "sig": "卡名列表"
+ },
+ "ENEMY_BURN_V": {
+  "decks": [
+   "japan_burst"
+  ],
+  "kind": "const",
+  "sig": "float"
+ },
+ "ENEMY_DRAW_V": {
+  "decks": [
+   "japan_burst",
+   "usa_assault"
+  ],
+  "kind": "const",
+  "sig": "float"
+ },
+ "EPHEMERAL": {
+  "decks": [
+   "britain_buffs",
+   "germany_alpine",
+   "germany_ramp",
+   "japan_legion",
+   "soviet_control",
+   "soviet_convert"
+  ],
+  "kind": "const",
+  "sig": "卡名集合"
+ },
+ "FH_DRAWS": {
+  "decks": [],
+  "kind": "const",
+  "sig": "int"
+ },
+ "FH_ODD": {
+  "decks": [],
+  "kind": "const",
+  "sig": "int"
+ },
+ "FH_V": {
+  "decks": [],
+  "kind": "const",
+  "sig": "float"
+ },
+ "KEEP_DAMAGE_LINES": {
+  "decks": [
+   "britain_air"
+  ],
+  "kind": "const",
+  "sig": "int"
+ },
+ "METEOR_V": {
+  "decks": [
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_meteor"
+  ],
+  "kind": "const",
+  "sig": "float"
+ },
+ "MOVE_RANGED": {
+  "decks": [
+   "britain_air"
+  ],
+  "kind": "const",
+  "sig": "兵种元组"
+ },
+ "MOVE_RANGED_PLANNER_ONLY": {
+  "decks": [],
+  "kind": "const",
+  "sig": "bool"
+ },
+ "NEUTRAL_R": {
+  "decks": [
+   "britain_firewall"
+  ],
+  "kind": "const",
+  "sig": "float"
+ },
+ "OPENING": {
+  "decks": [
+   "britain_air",
+   "britain_buffs",
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_meteor",
+   "britain_stranglehold",
+   "germany_alpine",
+   "germany_panzer",
+   "germany_ramp",
+   "germany_riddle",
+   "japan_air",
+   "japan_burst",
+   "japan_legion",
+   "soviet_control",
+   "soviet_convert",
+   "soviet_light",
+   "usa_assault",
+   "usa_ramp"
+  ],
+  "kind": "const",
+  "sig": "卡名列表"
+ },
+ "PLAY_FIRST": {
+  "decks": [],
+  "kind": "const",
+  "sig": "卡名元组"
+ },
+ "SIEGE_AVG": {
+  "decks": [
+   "germany_panzer"
+  ],
+  "kind": "const",
+  "sig": "float"
+ },
+ "SLOT_R": {
+  "decks": [],
+  "kind": "const",
+  "sig": "int"
+ },
+ "SLOT_V": {
+  "decks": [],
+  "kind": "const",
+  "sig": "float"
+ },
+ "STACK_COUNTERS": {
+  "decks": [
+   "germany_riddle"
+  ],
+  "kind": "const",
+  "sig": "bool"
+ },
+ "SUN_READY_V": {
+  "decks": [
+   "britain_air"
+  ],
+  "kind": "const",
+  "sig": "float"
+ },
+ "SYNTHETIC_RUBBER_ANY": {
+  "decks": [
+   "britain_stranglehold"
+  ],
+  "kind": "const",
+  "sig": "bool"
+ },
+ "W": {
+  "decks": [
+   "britain_air",
+   "britain_buffs",
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_meteor",
+   "britain_stranglehold",
+   "germany_alpine",
+   "germany_panzer",
+   "germany_ramp",
+   "germany_riddle",
+   "japan_air",
+   "japan_burst",
+   "japan_legion",
+   "soviet_control",
+   "soviet_convert",
+   "soviet_light",
+   "usa_assault",
+   "usa_ramp"
+  ],
+  "kind": "required",
+  "sig": "{'my_hq','en_hq','threat','front','board'}"
+ },
+ "allow": {
+  "decks": [
+   "britain_air",
+   "britain_buffs",
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_meteor",
+   "britain_stranglehold",
+   "germany_alpine",
+   "germany_panzer",
+   "germany_ramp",
+   "germany_riddle",
+   "japan_air",
+   "japan_burst",
+   "japan_legion",
+   "soviet_control",
+   "soviet_convert",
+   "soviet_light",
+   "usa_assault",
+   "usa_ramp"
+  ],
+  "kind": "hook",
+  "sig": "allow(sim, c, ctx) -> bool"
+ },
+ "allow_attack": {
+  "decks": [
+   "britain_buffs",
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_meteor",
+   "britain_stranglehold",
+   "germany_alpine",
+   "germany_panzer",
+   "japan_burst",
+   "japan_legion",
+   "usa_assault",
+   "usa_ramp"
+  ],
+  "kind": "hook",
+  "sig": "allow_attack(sim, u, t) -> bool"
+ },
+ "allow_move": {
+  "decks": [
+   "britain_air",
+   "britain_buffs",
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_meteor",
+   "germany_alpine",
+   "germany_panzer",
+   "germany_ramp",
+   "germany_riddle",
+   "japan_legion",
+   "soviet_light",
+   "usa_assault",
+   "usa_ramp"
+  ],
+  "kind": "hook",
+  "sig": "allow_move(sim, u) -> bool"
+ },
+ "allow_option": {
+  "decks": [
+   "britain_air",
+   "britain_buffs",
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_meteor",
+   "britain_stranglehold",
+   "germany_alpine",
+   "germany_panzer",
+   "germany_ramp",
+   "japan_air",
+   "japan_burst",
+   "japan_legion",
+   "soviet_control",
+   "soviet_convert",
+   "soviet_light",
+   "usa_assault",
+   "usa_ramp"
+  ],
+  "kind": "hook",
+  "sig": "allow_option(sim, c, target_id, choice, ctx) -> bool"
+ },
+ "card_hold": {
+  "decks": [
+   "britain_meteor",
+   "britain_stranglehold"
+  ],
+  "kind": "hook",
+  "sig": "card_hold(sim, c, ctx) -> float"
+ },
+ "deck_copies": {
+  "decks": [
+   "usa_assault"
+  ],
+  "kind": "hook",
+  "sig": "deck_copies(sim, name) -> float"
+ },
+ "eval_extra": {
+  "decks": [
+   "britain_air",
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_stranglehold",
+   "germany_alpine",
+   "germany_ramp",
+   "germany_riddle",
+   "japan_air",
+   "japan_burst"
+  ],
+  "kind": "hook",
+  "sig": "eval_extra(sim, ctx) -> float"
+ },
+ "forecast_choice": {
+  "decks": [
+   "japan_legion"
+  ],
+  "kind": "hook",
+  "sig": "forecast_choice(sim, side) -> (天气序号, 费用档, 价值)"
+ },
+ "hold": {
+  "decks": [
+   "britain_air",
+   "britain_buffs",
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_meteor",
+   "britain_stranglehold",
+   "germany_alpine",
+   "germany_panzer",
+   "germany_ramp",
+   "germany_riddle",
+   "japan_air",
+   "japan_burst",
+   "japan_legion",
+   "soviet_control",
+   "soviet_convert",
+   "soviet_light",
+   "usa_assault",
+   "usa_ramp"
+  ],
+  "kind": "required",
+  "sig": "hold(sim, c, ctx) -> float"
+ },
+ "keep": {
+  "decks": [
+   "britain_air",
+   "britain_buffs",
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_meteor",
+   "britain_stranglehold",
+   "germany_alpine",
+   "germany_panzer",
+   "germany_ramp",
+   "germany_riddle",
+   "japan_air",
+   "japan_burst",
+   "japan_legion",
+   "soviet_control",
+   "soviet_convert",
+   "soviet_light",
+   "usa_assault",
+   "usa_ramp"
+  ],
+  "kind": "required",
+  "sig": "keep(name, cost) -> bool"
+ },
+ "mulligan_keep": {
+  "decks": [
+   "germany_riddle"
+  ],
+  "kind": "hook",
+  "sig": "mulligan_keep() -> keep 函数"
+ },
+ "neutral_rounds": {
+  "decks": [
+   "britain_firewall"
+  ],
+  "kind": "hook",
+  "sig": "neutral_rounds(sim, u, rounds) -> float"
+ },
+ "persist": {
+  "decks": [
+   "britain_air",
+   "britain_buffs",
+   "britain_commonwealth",
+   "britain_firewall",
+   "britain_meteor",
+   "britain_stranglehold",
+   "germany_alpine",
+   "germany_panzer",
+   "germany_ramp",
+   "germany_riddle",
+   "japan_air",
+   "japan_burst",
+   "japan_legion",
+   "soviet_control",
+   "soviet_convert",
+   "soviet_light",
+   "usa_assault",
+   "usa_ramp"
+  ],
+  "kind": "required",
+  "sig": "persist(sim, u, ctx) -> float"
+ },
+ "pick_develop": {
+  "decks": [
+   "germany_riddle"
+  ],
+  "kind": "hook",
+  "sig": "pick_develop(state, side, candidates, planted) -> 卡名"
+ },
+ "probe_loss": {
+  "decks": [],
+  "kind": "hook",
+  "sig": "probe_loss(sim, c) -> float"
+ },
+ "search_key": {
+  "decks": [
+   "britain_air",
+   "germany_riddle"
+  ],
+  "kind": "hook",
+  "sig": "search_key(sim) -> 可哈希值"
+ },
+ "support_position": {
+  "decks": [
+   "britain_air"
+  ],
+  "kind": "hook",
+  "sig": "support_position(my, c) -> int"
+ }
+}

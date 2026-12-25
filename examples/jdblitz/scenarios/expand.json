@@ -1,0 +1,6 @@
+{
+  "turn": 3,
+  "left": {"hq": 20, "kredits": 1, "hand": ["card_event_rising_sun"], "front": ["card_unit_type94_tk"]},
+  "right": {"hq": 18},
+  "expect": {"card": "card_event_rising_sun"}
+}

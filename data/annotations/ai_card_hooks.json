@@ -1,0 +1,968 @@
+{
+ "play": {
+  "label": "打出指令",
+  "summary": "AI 模拟打出一张指令牌时调用，用来模拟这张指令的全部卡面效果；没有 play 钩子的指令 AI 不认识，规划时永远不打它。",
+  "sig": "play(sim, c, t, k)",
+  "params": {
+   "sim": "模拟局面。要改局面就改它（sim.units(side)、sim.side[side]['hq'] 等）",
+   "c": "被打出的这张指令牌，c.side 是出牌方（'left' 或 'right'），c.name 是卡名",
+   "t": "目标 id（整数）。0 = 无目标。单位或总部都用 id 表示，用 sim.find(t) 取单位，或用 effects.unit_or_hq(sim, c.side, t) 取敌方总部或单位",
+   "k": "抉择序号。0 = 卡面第一个选项，1 = 第二个。不是抉择牌恒为 0"
+  },
+  "returns": "",
+  "notes": [
+   "钩子是在模拟里执行的，必须真的去改 sim：伤害用 sim_rules 的 damage(sim, 目标, 点数, c.side)，消灭用 destroy，抽牌 draw(sim, c.side, n)，进手牌 add_hand(sim, c.side, 卡名)，加减数值用 effects.buff / temp_atk，放单位用 effects.spawn。直接改 u.atk、hq.df 也行，但不会触发别的卡的联动钩子。",
+   "引擎在调用 play 之前已经替你触发了目标的 targeted / pointed 钩子，不用自己调。指令的费用由引擎扣，不用管。",
+   "跨回合的收益（下回合才生效的减费、牌库里的牌变化、对手下回合的限制）模拟不了，用 effects.gain(sim, c.side, 分值) 记一笔分；分值大致按 1 分 = 抽 1 张牌（sim_rules.DRAW_V = 2.0 是缺牌时抽 1 张的价值）。gain 对敌方是反向扣分。",
+   "随机效果：用 sim.rng 抽样，抽样前把 sim.random_used = True（rand_damage / rand_kill / rand_discard 已经帮你做了）。规划时会对随机结果取样平均。",
+   "要指向目标的指令必须同时写 options 列出可选目标，否则只会以 t=0 被模拟，目标类效果无从下手。",
+   "目标可能在你选完之后已经不在场，先判 None 再用；对敌方总部要先看 t 是否等于敌方总部 id，别拿 sim.find 取总部。",
+   "同一张卡重复注册会覆盖。mod 里只能给本 mod 的新卡注册，给内置卡写模型会让整份 cards.py 作废。"
+  ],
+  "examples": [
+   "卡牌《交叉火力》类的直接伤害令，如洛林十字（card_event_cross_of_lorraine）：对 1 个目标造成 3 点伤害 → play 里 x = unit_or_hq(sim, c.side, t)，非 None 就 R.damage(sim, x, 3, c.side)；目标列表另写 options。",
+   "两难困境（card_event_dilemma）：交换 1 个单位的攻击力和行动费 → u = sim.find(t)，互换 u.atk 与 u.op；若目标是敌方单位，用 gain 记一笔削弱对方的价值。",
+   "生产令（card_event_production_order，抉择牌）：把 B-24D 或 B-24J 加入手牌 → 直接 play=effects.research(U+'b_24_d', U+'b_24_j')，k=0 加第一张，k=1 加第二张；同时写 choose_one=True。"
+  ],
+  "confidence": "high"
+ },
+ "options": {
+  "label": "指令选项",
+  "summary": "列出一张指令牌所有可选的 (目标 id, 抉择序号) 组合，规划时每个组合都会当作一种出牌动作去搜索。",
+  "sig": "options(sim, c) -> [(t, k)]",
+  "params": {
+   "sim": "当前模拟局面，用它看场上有哪些合法目标",
+   "c": "要打出的这张指令牌"
+  },
+  "returns": "列表，每项是 (目标 id, 抉择序号) 的元组。目标 id 0 = 无目标。返回空列表 = 当前没有合法出牌方式，AI 本回合不会打它",
+  "notes": [
+   "不写 options 时缺省：choose_one 的牌是 [(0,0),(0,1)]，其余是 [(0,0)]，也就是只能无目标打出。要指向目标的指令一定要写。",
+   "敌方目标用 effects.enemy_targets(sim, c.side, ('support','front'), smoke_ok=True, by_order=True) 取 id 列表：它会排除隐蔽单位，by_order=True 还会排除“不能被敌方指令指向”的单位（烟幕只挡单位攻击，指令可以指向，所以 smoke_ok=True）。",
+   "敌方总部要自己加：sim.side[other(c.side)]['hq'].id（other 来自 sim 模块），友方单位用 sim.units(c.side)。",
+   "抉择牌要把每个 (目标, 抉择序号) 组合都列出来，例如 [(i, 0) for i in 目标] + [(i, 1) for i in 另一类目标]。",
+   "列表越长，搜索越慢（束搜索每回合有时间上限），目标明显没意义的（例如给敌方加防）不要列。"
+  ],
+  "examples": [
+   "轰炸突袭（card_event_bombing_raid）：对 1 个敌方目标 3 点、相邻目标 2 点 → options 列出所有可指向的敌方单位再加敌方总部，每项 k 都是 0。",
+   "洛林十字（card_event_cross_of_lorraine）：对 1 个目标 3 点伤害 → 同样列敌方单位和总部；费用变化另用 cost 钩子。",
+   "两难困境（card_event_dilemma）：目标是场上任意 1 个单位 → options 列出双方所有单位（自己的也能当目标）。"
+  ],
+  "confidence": "high"
+ },
+ "choose_one": {
+  "label": "抉择牌",
+  "summary": "标记这张指令是“抉择”牌（卡面二选一）。只影响缺省 options：缺省会给出 k=0 和 k=1 两个选项，play 里按 k 分支。",
+  "sig": "choose_one = True",
+  "params": {
+   "choose_one": "写 True。0 = 卡面第一个选项，1 = 第二个选项"
+  },
+  "returns": "",
+  "notes": [
+   "这只是标记，不会替你分支：play 钩子必须自己判断 k。",
+   "目标是无目标的二选一，写 choose_one=True 就够；二选一又要指向目标的，要自己写 options 返回 (t, k) 对，这时 choose_one 标记不再必须但保留无害。",
+   "研发类（卡面“将 1 张 A 或 1 张 B 加入手牌”）直接用 effects.research(a, b)，它自己按 k 分支。",
+   "k 的顺序必须和卡面一致，写反了 AI 会把两个选项的价值对调，白白选错。"
+  ],
+  "examples": [
+   "生产令（card_event_production_order）：二选一给 B-24D 或 B-24J → card(..., choose_one=True, play=research(U+'b_24_d', U+'b_24_j'))。",
+   "各国研究牌（如 card_event_reich_research）：同样是研发抉择，用 research 一句话搞定。"
+  ],
+  "confidence": "high"
+ },
+ "deploy": {
+  "label": "部署效果",
+  "summary": "单位牌被部署上场时调用，用来模拟卡面“部署：……”的效果；调用时单位已经在场上。",
+  "sig": "deploy(sim, c, t)；同时声明了 deploy_choose_one 时是 deploy(sim, c, t, k)",
+  "params": {
+   "sim": "模拟局面",
+   "c": "刚部署的单位自己（已在场上，c.side 是所属方）",
+   "t": "目标 id，0 = 无目标。可选目标由 deploy_targets 决定",
+   "k": "仅 deploy_choose_one 的牌有：部署时二选一（或 N 选一）的序号，0 = 卡面第一个选项"
+  },
+  "returns": "",
+  "notes": [
+   "要真的改局面：伤害 R.damage，消灭 R.destroy，抽牌 R.draw，进手 R.add_hand，放单位 effects.spawn，加数值 effects.buff。改自己的数值直接 buff(c, a, d)。",
+   "引擎在调用前后已经处理了：协力（bond，场上没有其他同国单位时受疲惫伤害）、目标的 targeted / pointed 钩子、友方的 ally_deployed / after_deploy / ally_entered / ally_unit_added 联动、反制（空袭、扼杀等）。别重复写。",
+   "对方埋了“空袭”类反制时单位会被弹回手里、部署效果根本不结算，这是引擎处理的，钩子不用管。",
+   "刷出来的单位（effects.spawn）不触发部署效果，只触发进入战场类钩子。",
+   "效果依赖目标时一定要同时写 deploy_targets，否则 AI 只会以 t=0 模拟。",
+   "跨回合的效果（下回合开始触发、回合结束触发）模拟不了，用 effects.gain 记分；同回合就能结算的才真的改 sim。",
+   "不写 deploy 钩子的单位就是白板单位（没有部署效果）。"
+  ],
+  "examples": [
+   "B-17（card_unit_b_17）：部署随机消灭 1 个敌方单位 → deploy=lambda sim, c, t: rand_kill(sim, c.side)。",
+   "鼠式坦克（card_unit_maus）：部署消灭所有 3 费及以下单位，每个对目标 2 点伤害 → 遍历 all_units 消灭，统计数量 n，再对 unit_or_hq(sim, c.side, t) 造成 2×n 点；目标由 deploy_targets 给。",
+   "No.46 突击队（card_unit_no_46_commando）：部署把两张指令加入手牌 → 两次 R.add_hand(sim, c.side, 卡名)。"
+  ],
+  "confidence": "high"
+ },
+ "deploy_targets": {
+  "label": "部署目标",
+  "summary": "列出部署效果可指向的目标 id，规划时每个目标都会当作一种部署方式去搜索。",
+  "sig": "deploy_targets(sim, c) -> [id]",
+  "params": {
+   "sim": "模拟局面",
+   "c": "要部署的这张手牌单位（还没上场）"
+  },
+  "returns": "目标 id 列表。缺省（不写，或返回空）= [0]，即无目标",
+  "notes": [
+   "返回空列表和 None 都会被当作 [0]，也就是仍可部署但 t=0；所以“没有合法目标就不能部署”这种限制写不出来，只能让 deploy 里对 t=0 什么都不做。",
+   "敌方目标用 effects.enemy_targets(sim, c.side, ('support','front'))，会自动排除隐蔽单位；敌方总部要自己追加 sim.side[other(c.side)]['hq'].id。友方目标用 [u.id for u in sim.units(c.side)] 再按条件过滤。",
+   "部署目标不受“不能被敌方指令指向”限制（那只对指令）；烟幕也不挡部署效果。",
+   "列表越长搜索越慢，过滤掉明显无意义的目标。"
+  ],
+  "examples": [
+   "B-24J（card_unit_b_24_j）：部署抑制 1 个敌方单位 → deploy_targets 返回 enemy_targets(sim, c.side, ('support','front'))。",
+   "第 116 步兵团（card_unit_116th_infantry_regiment）：目标是友方步兵 → [u.id for u in sim.units(c.side) if u.type == 'infantry']。",
+   "第 5 俄亥俄团（card_unit_fifth_ohio）：只能指向攻+防不大于 6 的敌方单位 → 在 enemy_targets 结果上再按 sim.find(i) 过滤。"
+  ],
+  "confidence": "high"
+ },
+ "deploy_choose_one": {
+  "label": "部署多选",
+  "summary": "标记这张单位的部署效果是“抉择”：部署时 N 选 1，规划时每个序号 k 都会试一遍。",
+  "sig": "deploy_choose_one = True（二选一）或 deploy_choose_one = N（整数，N 选 1）",
+  "params": {
+   "N": "True 等于 2。k 的取值范围是 0 ~ N-1，0 = 卡面第一个选项"
+  },
+  "returns": "",
+  "notes": [
+   "声明后 deploy 钩子必须改成四个参数 deploy(sim, c, t, k)，写成三个参数会在调用时出错。",
+   "目标和抉择会做笛卡尔积：deploy_targets 给 m 个目标、N 个选项就搜索 m×N 种部署，所以别让两边都太长。",
+   "k 的顺序与卡面选项顺序必须一致。"
+  ],
+  "examples": [
+   "第 5 游骑兵营（card_unit_5th_rangers）：部署二选一，行动费变 0 或 +4+4 → card(..., deploy_choose_one=True)，deploy 里 k==0 时 c.op = 0，否则 buff(c, 4, 4)。",
+   "第 740 步枪团（card_unit_740th_rifle_regiment）：三选一 → deploy_choose_one = 3，k 为 0/1/2。"
+  ],
+  "confidence": "high"
+ },
+ "cost": {
+  "label": "打出费用",
+  "summary": "让一张牌的打出费用随场面变化；规划和出牌合法性检查都读它，用于“满足条件时减费”这种卡面。",
+  "sig": "cost(sim, c) -> int",
+  "params": {
+   "sim": "局面。注意：贪心兜底路里传进来的只是一个最小视图，只保证有 sim.units(side)、sim.side 和 sim.me；在里面访问别的 sim 属性会出错",
+   "c": "手牌里的这张牌（指令或单位都可以）"
+  },
+  "returns": "整数，这张牌现在要花的指挥点",
+  "notes": [
+   "基础费用要用 card_db.get(c.name)['kredits']（from sim import card_db），不要用 c.cost：游戏快照里的 c.cost 可能已经被客户端减过一次，再减就减两遍。",
+   "只用 sim.units(c.side)、sim.side[...]['hand'] 这类最基本的信息，贪心路里钩子抛异常时会静默退回 c.cost，不会崩，但减费就失效了。",
+   "效果结果被 max(0, ...) 夹到非负。如果还有 cost_aura 的单位在场，它们的加减在这个结果之后叠加。",
+   "已被其他效果设了临时费用（sim.temp_cost）的牌不会再走这个钩子。",
+   "手牌里的费用变化（别的卡改了 c.cost）请直接改 c.cost，不要靠这个钩子。"
+  ],
+  "examples": [
+   "B-24D（card_unit_b_24_d）：若控制行动费 ≥3 的单位则 -3 费 → 基础费用 7，场上有 op>=3 的友方单位时返回 max(0, 7-3)。",
+   "洛林十字（card_event_cross_of_lorraine）：敌方每有一张手牌 -1 费 → 返回 max(0, 9 - len(sim.side[other(c.side)]['hand']))。"
+  ],
+  "confidence": "high"
+ },
+ "cost_aura": {
+  "label": "费用光环",
+  "summary": "单位在场时，给同一方手牌里的牌加费或减费（如野马让友方非英国牌 +2），在每张牌自己的 cost 之后叠加。",
+  "sig": "cost_aura(sim, u, c) -> int",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带光环的场上单位（光环持有者）",
+   "c": "被询问费用的手牌，属于 u 的同一方"
+  },
+  "returns": "整数增量，正数加费、负数减费，不影响返回 0",
+  "notes": [
+   "被抑制（suppress）的单位光环失效，引擎已处理。",
+   "这个钩子只被 effects.cost 调用，拿到的是增量不是总价，别把整个费用返回。",
+   "减费时记得别减到负数：返回 -min(c.cost or 0, 1) 这类形式；最终结果由调用方 max 到 0 以上并不保证，所以自己夹一下。",
+   "只对 u 所在一方的手牌生效，要给对方加费不能用它（可用 gain 记分模拟）。"
+  ],
+  "examples": [
+   "RAF 野马（card_unit_raf_mustang）：友方非英国卡牌 +2 费 → 返回 2 if (c.faction or '') != 'Britain' else 0。",
+   "第 85 工兵连旧版（card_unit_85_pioneer_company_old）：友方指令/反制类牌 -1 费 → 对 c.type 是 order、countermeasure、gotcha 的牌返回 -min(c.cost or 0, 1)，否则 0。"
+  ],
+  "confidence": "medium"
+ },
+ "destroyed": {
+  "label": "亡计",
+  "summary": "单位被消灭时调用，模拟卡面“亡计：……”。调用时它已经离开战场。",
+  "sig": "destroyed(sim, u)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "被消灭的单位（已不在场上，u.side 是它原来的一方）"
+  },
+  "returns": "",
+  "notes": [
+   "只有被“消灭”才触发。被移除、回手、攻击后移出（gone_after_attack）、转换都不触发（R.destroy(..., removed=True) 即是移除）。",
+   "被抑制的单位亡计不触发，引擎已处理。",
+   "亡计里要放单位用 effects.spawn(sim, u.side, 卡名, 'support')，放不下（线满了）会返回 None。",
+   "需要知道“上一个被消灭的友方单位”时读 sim.last_dead[u.side]（只记陆军单位）；这是引擎提供的，别的类型的记录不保证。",
+   "记不准的跨回合效果（下回合抽牌之类）用 effects.gain 记分。"
+  ],
+  "examples": [
+   "伊尔-10（card_unit_ilyushin_10）：亡计把上一个被消灭的友方陆军加入支援线 → 读 sim.last_dead[u.side]，spawn 同名单位；读不到时 gain(sim, u.side, 2.0)。",
+   "角斗士 Mk I（card_unit_gladiator）：被消灭时给手牌一张喷火 → 判断条件后 R.add_hand(sim, u.side, U+'spitfire')。"
+  ],
+  "confidence": "high"
+ },
+ "targeted": {
+  "label": "被敌方效果指向",
+  "summary": "场上单位被敌方的指令或部署效果指向时调用，在该效果结算之前触发。",
+  "sig": "targeted(sim, u)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "被指向的单位（带这个钩子的那个）"
+  },
+  "returns": "",
+  "notes": [
+   "只有来源是敌方（src_side != u.side）才触发；友方指向自己的单位不触发，要两边都算用 pointed。",
+   "总部和地点牌不触发。",
+   "是在效果结算前触发的，所以目标之后被消灭也已经吃到了触发（如 75 团先复制再被打掉）。",
+   "被抑制的单位不触发。"
+  ],
+  "examples": [
+   "步兵第 75 团（card_unit_75th_rifle_regiment）：被敌方效果指向时复制 1 个 → targeted=lambda sim, u: spawn(sim, u.side, u.name)。",
+   "RAF 野马（card_unit_raf_mustang）：被敌方指向抽 1 张 → R.draw(sim, u.side, 1)。"
+  ],
+  "confidence": "high"
+ },
+ "pointed": {
+  "label": "被指向",
+  "summary": "场上单位被任意一方的指令或部署效果指向时调用，在效果结算前触发（敌我都算）。",
+  "sig": "pointed(sim, u, src_side)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "被指向的单位",
+   "src_side": "发出指向的一方（'left' 或 'right'）"
+  },
+  "returns": "",
+  "notes": [
+   "和 targeted 的区别：targeted 只算敌方来源，pointed 敌我来源都算（米色团这种卡面没写“敌方”）。",
+   "部署效果指向自己（c 部署时 t 是自己）不触发。",
+   "只对场上的单位触发，总部不触发。"
+  ],
+  "examples": [
+   "米色团（card_unit_buffs）：被指令或部署指向时 +1+1 → pointed=lambda sim, u, src: buff(u, 1, 1, sim, u)。"
+  ],
+  "confidence": "high"
+ },
+ "attacked": {
+  "label": "被攻击",
+  "summary": "单位被敌方单位攻击、战斗结算之前调用，可以取消这次攻击。",
+  "sig": "attacked(sim, u, a) -> bool",
+  "params": {
+   "sim": "模拟局面",
+   "u": "被攻击的单位（带钩子的那个）",
+   "a": "发起攻击的单位"
+  },
+  "returns": "True = 这次攻击不结算（战斗取消，攻击方照样消耗这次攻击）；False/None = 照常结算",
+  "notes": [
+   "攻击总部不会调用（只对单位目标）。",
+   "要“撤退回手牌”：把 u 从 sim.side[u.side]['support'] 或 ['front'] 里移除，再 R.add_hand(sim, u.side, u.name, cid=u.id)，然后返回 True。可以直接用 R.to_hand(sim, u)。",
+   "只想要被攻击时的副作用而不取消攻击（抽牌等），一定要显式 return False。",
+   "取消攻击后发起方也不会触发 survived。"
+  ],
+  "examples": [
+   "BM-13N US6（card_unit_bm_13n_us6）：被攻击时在伤害前撤退回手牌 → 把自己移出战线放回手牌，return True。",
+   "RAF 野马（card_unit_raf_mustang）：被攻击抽 1 张但不取消 → R.draw(sim, u.side, 1)，return False。"
+  ],
+  "confidence": "high"
+ },
+ "attacking": {
+  "label": "发起攻击时",
+  "summary": "单位发起攻击、战斗结算之前调用（目标已经确定）；可以做攻击前的 buff 或记账。",
+  "sig": "attacking(sim, u, t)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "发起攻击的单位（带钩子的）",
+   "t": "被攻击的对象：敌方单位，或敌方总部对象（t.type == 'location'）"
+  },
+  "returns": "",
+  "notes": [
+   "战斗还没结算，所以这里加的数值会参与这一战；加的是本回合的临时攻击用 effects.temp_atk。",
+   "u.op 是行动费，增减它会影响之后再次行动的成本。",
+   "攻击总部和攻击单位都会触发，要区分用 t.type == 'location'。",
+   "这个时机之后若目标被反制偷换，t 已经是替换后的对象。"
+  ],
+  "examples": [
+   "流星（card_unit_meteor）：发动攻击时按当时攻防翻倍复制进牌库 → 牌库不模拟，用 gain(sim, u.side, meteor_value(...)) 记分；配合 gone_after_attack=True 攻击后离场。",
+   "四号坦克（本土型 card_unit_panzer_iv_home）：攻击时让自己行动费 +1 → if u.op is not None: u.op += 1。"
+  ],
+  "confidence": "medium"
+ },
+ "gone_after_attack": {
+  "label": "攻击后移出",
+  "summary": "标记单位攻击结算后离开战场；离场按“移除”算，不触发亡计。",
+  "sig": "gone_after_attack = True，或函数 gone_after_attack(sim, u, t) -> bool",
+  "params": {
+   "u": "攻击者",
+   "t": "刚攻击的对象"
+  },
+  "returns": "写成函数时返回 True 才移出；写成标志 True 就是每次攻击后都移出",
+  "notes": [
+   "移出走的是 R.destroy(..., removed=True)，亡计不触发，消灭类联动（友方阵亡）也不触发。",
+   "标记 True 的卡是“打完就走”，估值时按一次性使用算，别再同时写 destroyed 模拟同样效果。",
+   "要“只有打总部才消灭”这类条件写成函数：lambda sim, u, t: t.type == 'location'。"
+  ],
+  "examples": [
+   "流星（card_unit_meteor）：攻击后移除本单位 → gone_after_attack=True（复制进牌库由 attacking 钩子记分）。",
+   "4TP（card_unit_4tp）：攻击敌方总部后消灭本单位 → gone_after_attack=lambda sim, u, t: t.type == 'location'。"
+  ],
+  "confidence": "high"
+ },
+ "dmg_bonus": {
+  "label": "战斗伤害加成",
+  "summary": "单位造成战斗伤害时额外增加的点数，用于“对某类目标伤害 +N”的卡面。",
+  "sig": "dmg_bonus(sim, u, t) -> int",
+  "params": {
+   "sim": "模拟局面",
+   "u": "造成伤害的单位",
+   "t": "受伤的目标（可能是总部，t.type == 'location'）"
+  },
+  "returns": "整数，额外伤害点数，没有就返回 0",
+  "notes": [
+   "返回值是在基础伤害之上加，也适用于攻击总部，所以要对目标类型判断：对空军可用 t.type in R.AIR（sim_rules.AIR）。",
+   "只用于单位造成的战斗伤害；指令、部署效果的伤害不走这里。",
+   "要在一个条件下才加，别忘了条件不满足时返回 0。"
+  ],
+  "examples": [
+   "马基 C.205（card_unit_macchi_c205）：对空军造成的伤害 +2 → lambda sim, u, t: 2 if t.type in R.AIR else 0。",
+   "第 238 团（card_unit_238th_regiment）：同样是按条件加伤害 → 判定目标后返回加成。"
+  ],
+  "confidence": "high"
+ },
+ "dealt": {
+  "label": "造成战斗伤害后",
+  "summary": "单位在战斗中实际造成了伤害（n>0）之后调用，模拟“造成伤害时……”的卡面。",
+  "sig": "dealt(sim, u, t, n)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "造成伤害的单位",
+   "t": "受伤的目标（单位或总部，总部 t.type == 'location'；目标此时可能已被打死）",
+   "n": "实际造成的伤害点数（扣掉减伤、重甲之后），一定大于 0"
+  },
+  "returns": "",
+  "notes": [
+   "n 是实际伤害：被减到 0 就不调用。",
+   "攻击总部也会调用，要区分用 t.type == 'location'。",
+   "目标可能已经死了，操作它之前先判断 t in sim.units(t.side)。",
+   "防守反击造成的伤害也算，所以带 dealt 的单位被攻击时也会触发。",
+   "要加友方总部防御：hq = sim.side[u.side]['hq']; hq.df += n；要压制目标：t.pinned = True。"
+  ],
+  "examples": [
+   "菲亚特 G.50（card_unit_fiat_g50）：造成伤害时友方总部获得同等防御 → 把友方总部 df 加上 n。",
+   "85 毫米野战炮（card_unit_85mm_d44）：压制被伤害的单位及其相邻单位 → 对 effects.adjacent_group(sim, t) 里每个单位设 pinned = True。",
+   "兰开斯特 B.III（card_unit_lancaster_biii）：对总部造成伤害时敌方手牌 +1 费 → 改不了对方真实手牌，用 gain 按价值记分。"
+  ],
+  "confidence": "high"
+ },
+ "survived": {
+  "label": "对战存活",
+  "summary": "单位和对手战斗后双方（或自己）还活着时调用，模拟“对战并存活后……”。",
+  "sig": "survived(sim, u, t)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "存活下来的单位（带钩子的）",
+   "t": "它的对手单位（可能已经死了）"
+  },
+  "returns": "",
+  "notes": [
+   "进攻方和防守方都会触发，所以不管是主动攻击还是被攻击，只要打完自己还在场就算。",
+   "只在单位与单位的战斗里触发；攻击总部不触发，被 attacked 取消的战斗也不触发。",
+   "t 不一定还在场，要用它之前先判断。"
+  ],
+  "examples": [
+   "第 28 步兵团（card_unit_28th_infantry_regiment）：对战存活后 +1+1 → survived=lambda sim, u, t: buff(u, 1, 1)。"
+  ],
+  "confidence": "high"
+ },
+ "ally_survived": {
+  "label": "友方对战存活",
+  "summary": "友方任何单位（含持有者自己）与别的单位战斗后存活时调用，模拟“友方……单位对战并存活后……”。",
+  "sig": "ally_survived(sim, v, x, t)",
+  "params": {
+   "sim": "模拟局面",
+   "v": "带这个钩子的光环单位",
+   "x": "刚存活下来的友方单位（可能就是 v 自己）",
+   "t": "x 的战斗对手"
+  },
+  "returns": "",
+  "notes": [
+   "参数顺序和 survived 不同：先是光环持有者 v，再是存活的单位 x，再是对手 t。",
+   "进攻方和防守方都触发；攻击总部不触发。",
+   "要按类型过滤自己写，例如 x.armor > 0 表示重甲单位。"
+  ],
+  "examples": [
+   "伊尔-2M PL（card_unit_sturmovik_pol）：友方重甲单位对战并存活后 +1+1 → 判断 (x.armor or 0) > 0 后 buff(x, 1, 1, sim, v)。"
+  ],
+  "confidence": "high"
+ },
+ "keeps_shock": {
+  "label": "冲击后不失去冲击",
+  "summary": "标记：单位攻击后保留冲击（shock）词条，不会像普通冲击单位那样打一次就失去。",
+  "sig": "keeps_shock = True",
+  "params": {},
+  "returns": "",
+  "notes": [
+   "只是布尔标志，没有函数。",
+   "攻击方发起战斗时，引擎先看这个标志，没有它才会把单位的冲击词条清掉；只对攻击方有意义。",
+   "卡面“无法失去冲击”之类的才用它。"
+  ],
+  "examples": [
+   "T-34-85 1945（card_unit_t_34_85_1945）：无法被抑制或失去冲击 → card(U+'t_34_85_1945', keeps_shock=True)。"
+  ],
+  "confidence": "medium"
+ },
+ "reduce": {
+  "label": "减伤",
+  "summary": "单位在场时，使它所在一方的目标受到的伤害减少一定点数（海鹰、通信连这类光环）。",
+  "sig": "reduce(sim, u, t, src_side, by_unit) -> int",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带光环的单位",
+   "t": "即将受伤的目标，一定是 u 同一方的单位或总部",
+   "src_side": "造成伤害的一方",
+   "by_unit": "是不是单位造成的（战斗）；False 是指令或部署效果造成的"
+  },
+  "returns": "整数，这次要减掉的点数，不减就返回 0",
+  "notes": [
+   "每次受伤都会对 t 所在一方的所有减伤光环求和，多个光环会叠加。",
+   "“敌方卡牌造成的伤害”要判断 src_side != t.side，否则会连友方的伤害也减掉。",
+   "只对总部减要判断 t.type == 'location'。",
+   "单位自带重甲（armor）由引擎另算，别在这里重复；重甲只减单位造成的伤害，且效果战斗无视。"
+  ],
+  "examples": [
+   "SC 海鹰（card_unit_seahawk）：敌方卡牌造成的伤害 -1 → reduce=lambda sim, u, t, src, by_unit: 1 if src != t.side else 0。",
+   "第 593 通信连（card_unit_us_signal_corps）：友方总部受到的伤害 -1 → 1 if t.type == 'location' else 0。"
+  ],
+  "confidence": "high"
+ },
+ "combat_cap": {
+  "label": "战斗伤害上限",
+  "summary": "给单位受到的单次对战伤害设一个上限（如“受到的对战伤害至多为 1”）。",
+  "sig": "combat_cap(sim, u) -> int | None",
+  "params": {
+   "sim": "模拟局面",
+   "u": "受到伤害的单位（带钩子的那个，自身有效，不是光环）"
+  },
+  "returns": "整数上限；None 表示无上限",
+  "notes": [
+   "只对单位之间的战斗伤害起作用，指令、部署效果的伤害（pierce）不受限。",
+   "上限是在重甲和减伤之前先夹的：最终伤害 = min(伤害, 上限 + 减伤)，再扣减伤，所以带重甲的单位实际上限可能低于这个数。",
+   "对总部不生效（只对单位）。",
+   "被抑制的单位失效。"
+  ],
+  "examples": [
+   "加州第 2 步兵团（card_unit_2nd_california）：受到的对战伤害至多为 1 → combat_cap=lambda sim, u: 1。"
+  ],
+  "confidence": "medium"
+ },
+ "shield_hq": {
+  "label": "承受总部伤害",
+  "summary": "标记：友方总部受到伤害时，改由这个单位承受（伤害打在它的防御上，它死了多出来的也不回到总部）。",
+  "sig": "shield_hq = True",
+  "params": {},
+  "returns": "",
+  "notes": [
+   "布尔标志，没有函数。伤害转移是在 R.damage 里统一处理的，一旦有这样的单位在场，所有对友方总部的伤害都先打它。",
+   "场上有多个时只取第一个。",
+   "被抑制的单位不再承受。",
+   "这个效果会让 AI 把总部当“很安全”，所以只给确实有这个卡面的卡用。"
+  ],
+  "examples": [
+   "皇家阿尔斯特步枪兵团（card_unit_royal_ulster_rifles）：友方总部受到伤害时改为由本单位承受 → card(U+'royal_ulster_rifles', shield_hq=True)。"
+  ],
+  "confidence": "medium"
+ },
+ "hq_floor": {
+  "label": "总部保底",
+  "summary": "单位在场（或满足条件）时，友方总部的防御不会降到 1 以下。",
+  "sig": "hq_floor(sim, u) -> bool",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位"
+  },
+  "returns": "True = 总部防御不低于 1；False/None 不起作用",
+  "notes": [
+   "总部受伤被夹到 1：只在 R.damage 里生效，直接改 hq.df 的效果不受影响。",
+   "条件（如“在前线时”）写在函数里：u in sim.side[u.side]['front']。",
+   "对任意一方的总部都只看 u 所在一方。"
+  ],
+  "examples": [
+   "M26 潘兴（card_unit_m26_pershing）：本单位在前线时，友方总部防御无法降到 1 以下 → hq_floor=lambda sim, u: u in sim.side[u.side]['front']。"
+  ],
+  "confidence": "high"
+ },
+ "stat_bonus": {
+  "label": "动态加成",
+  "summary": "单位自己的攻防随场面变化（如每有 1 个同名单位 +2 攻），每个动作后重算。",
+  "sig": "stat_bonus(sim, u) -> (攻, 防)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位自己"
+  },
+  "returns": "二元组 (攻击加成, 防御加成)；返回的是“当前应有的总加成”，不是增量",
+  "notes": [
+   "引擎每个动作后调用一次，用新旧加成的差值去调整 u 的数值，所以钩子必须是个纯函数：只算不改。",
+   "返回 (0, 0) 表示没有加成，别返回 None。",
+   "防御降到 0 或以下会让单位被消灭。",
+   "数值已经包含在快照里（开局时引擎会把当前加成记下），所以不要再在 deploy 里手动加。"
+  ],
+  "examples": [
+   "D3A2 九九舰爆（card_unit_aichi_d3a）：每有 1 个其他友方同名单位 +2 攻 → 返回 (2 * 同名友方数, 0)。",
+   "三号坦克 E 型（card_unit_panzer_iii_e）：随场面变化的攻防加成 → 按条件返回 (攻, 防)。"
+  ],
+  "confidence": "high"
+ },
+ "aura": {
+  "label": "友方光环",
+  "summary": "单位在场时给同一方的其他单位提供攻防加成（岚兵团让其他日本单位 +2 攻），每个动作后重算。",
+  "sig": "aura(sim, u, x) -> (攻, 防)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带光环的单位",
+   "x": "被询问的受益单位（同一方；默认不含 u 自己）"
+  },
+  "returns": "二元组 (攻击加成, 防御加成)，不适用就返回 (0, 0)",
+  "notes": [
+   "不要返回 None，必须是二元组。",
+   "和 stat_bonus 一样返回“当前总加成”，引擎自己算差值；钩子里不要改数值。",
+   "默认光环不加给持有者自己；要包含自己，给函数设属性 f.includes_self = True。",
+   "u 被抑制或离场后加成会随下一次刷新被撤掉。",
+   "按条件过滤受益对象：x.faction == 'Japan'、x.type == 'infantry' 等。"
+  ],
+  "examples": [
+   "岚兵团（card_unit_storm_division）：其他友方日本单位 +2 攻 → aura=lambda sim, u, x: (2, 0) if x.faction == 'Japan' else (0, 0)。",
+   "A5M4 九六式舰战（card_unit_a5m4_claude）：同类光环，按卡面条件给友方加成。"
+  ],
+  "confidence": "high"
+ },
+ "kw_aura": {
+  "label": "词条光环",
+  "summary": "单位在场时给同一方的其他单位加词条（如让友方步兵获得闪击）。",
+  "sig": "kw_aura(sim, u, x) -> {词条: True} | None",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带光环的单位",
+   "x": "被询问的同一方单位"
+  },
+  "returns": "字典，键是词条属性名（如 'blitz'、'guard'），值 True；不适用返回 None 或空字典",
+  "notes": [
+   "引擎只加不减：词条加上以后，光环单位离场也不会在模拟里撤掉（真实游戏里下一次快照会纠正）。",
+   "词条名是 SC 对象的属性名，如 blitz、guard、ambush、shock、fury、smoke。",
+   "新单位进入战场时会重新套一遍，所以后面刷出来的单位也能吃到。"
+  ],
+  "examples": [
+   "罗斯拉夫尔第 909 团（card_unit_909th_roslavl）：友方步兵具有闪击 → lambda sim, u, x: {'blitz': True} if x.type == 'infantry' else None。",
+   "三号坦克 F 型（card_unit_panzer_iii_f）：友方德国坦克具有闪击 → 条件换成 x.type == 'tank' and x.faction == 'Germany'。"
+  ],
+  "confidence": "high"
+ },
+ "alpine_aura": {
+  "label": "山地光环",
+  "summary": "让某些友方单位被视为有山地词条，从而进场时吃“每个其他山地单位 +1+1”的加成。",
+  "sig": "alpine_aura(sim, x) -> bool",
+  "params": {
+   "sim": "模拟局面",
+   "x": "被询问的同一方单位。注意没有光环持有者参数，只有两个参数"
+  },
+  "returns": "True = x 视为山地单位",
+  "notes": [
+   "签名和别的光环钩子不同：这里不传 u，只有 (sim, x)。",
+   "只影响单位进入战场时的山地加成计算以及“友方山地单位进入”类钩子的判断，不会真的给 x 加词条。",
+   "光环单位本身不算山地（卡面写明的话），在函数里把它排除。",
+   "已经拿到的加成之后光环单位离场也不回退。"
+  ],
+  "examples": [
+   "巴拉诺维奇第 67 团（card_unit_67th_baranovichi）：友方轻步兵视为山地 → alpine_aura=lambda sim, x: x.name == LIGHT（LIGHT 为轻步兵卡名）。"
+  ],
+  "confidence": "medium"
+ },
+ "ally_destroyed": {
+  "label": "友方阵亡",
+  "summary": "友方的其他单位被消灭后调用，模拟“其他友方单位被消灭时……”。",
+  "sig": "ally_destroyed(sim, u, dead)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的光环单位",
+   "dead": "刚被消灭的友方单位（已离场）"
+  },
+  "returns": "",
+  "notes": [
+   "不会为单位自己的阵亡触发（自己用 destroyed）。",
+   "被移除、回手、攻击后移出的不算消灭，不触发。",
+   "被消灭的是 dead，它的亡计已经先结算过。"
+  ],
+  "examples": [
+   "工兵第 329 营（card_unit_11th_signal_battalion）：其他友方单位被消灭时友方总部 +2 防 → 把 sim.side[u.side]['hq'].df 加 2。"
+  ],
+  "confidence": "high"
+ },
+ "enemy_destroyed": {
+  "label": "敌方阵亡",
+  "summary": "敌方有单位被消灭后调用，模拟“敌方单位被消灭时……”。",
+  "sig": "enemy_destroyed(sim, u, dead)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位（和被消灭者不同一方）",
+   "dead": "被消灭的敌方单位"
+  },
+  "returns": "",
+  "notes": [
+   "规划只模拟我方回合，所以“友方回合中……”这类条件要自己写 u.side == sim.me。",
+   "“一回合一次”用 effects.once(sim, ('某个键', u.id))，第一次返回 True。",
+   "加指挥点：sim.side[u.side]['kredits'] += n。"
+  ],
+  "examples": [
+   "第 158 补给营（card_unit_158_nachschub）：友方回合中消灭敌方单位时一回合一次 +2 指挥点 → u.side == sim.me and once(sim, ('158', u.id)) 时 kredits += 2。"
+  ],
+  "confidence": "high"
+ },
+ "ally_draw": {
+  "label": "友方抽牌",
+  "summary": "友方每抽 1 张牌就调用一次（不论手牌满没满），模拟“友方抽牌时……”。",
+  "sig": "ally_draw(sim, u)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位（抽牌的一方的场上单位）"
+  },
+  "returns": "",
+  "notes": [
+   "一次抽 n 张会触发 n 次。",
+   "手牌满抽到的牌被弃掉也算抽。",
+   "钩子里别再抽牌，会递归触发自己。"
+  ],
+  "examples": [
+   "M3A3 甜心（card_unit_m3a3_honey_desert）：友方每抽 1 张牌，友方总部 +1 防 → 把己方总部 df 加 1。"
+  ],
+  "confidence": "high"
+ },
+ "enemy_draw": {
+  "label": "敌方抽牌",
+  "summary": "对方每抽 1 张牌就调用一次，模拟“敌方每抽 1 张牌，……”。",
+  "sig": "enemy_draw(sim, u)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位（抽牌者的对手一方）"
+  },
+  "returns": "",
+  "notes": [
+   "我方回合里对方抽牌通常来自我方的效果（逼对方抽牌）；对方自己的回合不在模拟里。",
+   "每抽 1 张触发 1 次。"
+  ],
+  "examples": [
+   "KV-1 1941（card_unit_kv_1_1941）：敌方每抽 1 张牌，对其总部造成 2 点伤害 → R.damage(sim, 敌方总部, 2, u.side)。"
+  ],
+  "confidence": "high"
+ },
+ "hand_enemy_draw": {
+  "label": "手牌中：敌方抽牌",
+  "summary": "这张牌在手牌里时，对方每抽 1 张就调用一次，模拟手牌中的牌随对方抽牌变化（如减费）。",
+  "sig": "hand_enemy_draw(sim, c)",
+  "params": {
+   "sim": "模拟局面",
+   "c": "留在手牌里的这张牌（不是场上单位）"
+  },
+  "returns": "",
+  "notes": [
+   "改的是手牌上的 c.cost，下次问费用时才有效。",
+   "不要和 cost 钩子同时用来表达同一个变化，会重复计算。",
+   "减费要夹下限：c.cost 为 0 时不要再减。"
+  ],
+  "examples": [
+   "近卫第 4 步枪团（card_unit_4th_guards_rifles）：在手牌中，敌方每抽 1 张 -1 费 → hand_enemy_draw=lambda sim, c: setattr(c, 'cost', c.cost - 1) if c.cost else None。"
+  ],
+  "confidence": "high"
+ },
+ "ally_deployed": {
+  "label": "友方部署",
+  "summary": "友方部署了另一个单位后调用，模拟“其他友方单位部署时……”。在新单位的部署效果结算之前触发。",
+  "sig": "ally_deployed(sim, u, new)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位（已经在场，不是刚部署的那个）",
+   "new": "刚部署的友方单位"
+  },
+  "returns": "",
+  "notes": [
+   "只有从手牌部署才触发，effects.spawn 刷出来的不触发（那个走 ally_entered / ally_unit_added）。",
+   "先于 new 的部署效果，所以 new 的部署效果可能因为这里的改动而不同；若你要等部署效果结算完再处理，用 after_deploy。",
+   "钩子里消灭 u 自己是允许的（第 96 团）。"
+  ],
+  "examples": [
+   "第 96 步兵团（card_unit_96_infantry_regiment）：其他友方单位部署时消灭本单位 → R.destroy(sim, u)。"
+  ],
+  "confidence": "medium"
+ },
+ "after_deploy": {
+  "label": "部署之后",
+  "summary": "友方部署了另一个单位、且它的部署效果结算完之后调用，可以读到新单位最终的数值（行动费等）。",
+  "sig": "after_deploy(sim, u, new)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位",
+   "new": "刚部署完的友方单位（保证还在场）"
+  },
+  "returns": "",
+  "notes": [
+   "要读 new 的最终行动费、数值就用这个而不是 ally_deployed（部署效果可能改过它，如游骑兵选 0 行动费）。",
+   "new 在部署效果中被消灭或回手则不会触发。",
+   "刷出来的单位不触发。"
+  ],
+  "examples": [
+   "第 8 摩洛哥步兵团（card_unit_8e_tirailleurs_marocains）：友方部署单位后，总部获得等同其行动费的防御 → hq.df += max(0, new.op or 0)。"
+  ],
+  "confidence": "high"
+ },
+ "ally_entered": {
+  "label": "进入战场",
+  "summary": "友方有别的单位进入战场（部署或刷出）后调用，模拟“其他友方单位加入或部署时……”。",
+  "sig": "ally_entered(sim, u, new)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位（不包含刚进场的 new 自己）",
+   "new": "进入战场的单位"
+  },
+  "returns": "",
+  "notes": [
+   "部署（在其部署效果之前）和 spawn 刷出都会触发；转换（convert）不触发。",
+   "只有 new 不是 u 自己才调用。",
+   "按词条过滤：getattr(new, 'alpine', False)；按类型过滤：new.type == 'infantry'。"
+  ],
+  "examples": [
+   "第 13 山地猎兵团（card_unit_13_gebirgsjager）：友方山地单位加入或部署时 +1+1 → if getattr(new, 'alpine', False): buff(u, 1, 1, sim, u)。",
+   "第 139 山地猎兵团（card_unit_139_gebirgsjager）：同条件对敌方总部 2 点伤害 → R.damage(sim, 敌方总部, 2, u.side)。"
+  ],
+  "confidence": "medium"
+ },
+ "ally_unit_added": {
+  "label": "友方加入单位",
+  "summary": "友方部署或加入任何一个单位后调用（部署完成、刷出都算），同时引擎记下“本回合加入单位数”。",
+  "sig": "ally_unit_added(sim, u, new)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位",
+   "new": "加入的单位"
+  },
+  "returns": "",
+  "notes": [
+   "从手牌部署时，是在 new 的部署效果和 after_deploy 之后触发，且不会触发 new 自己的这个钩子；用 effects.spawn 刷出来的单位自己也会触发自己的这个钩子，要排除自己就写 if new is u: return。",
+   "引擎同时维护 sim.added_units（每方本回合加入单位数），“本回合每加入 1 个单位抽 1 张”这类指令直接读 getattr(sim, 'added_units', {}).get(c.side, 0)。",
+   "卡面“一回合一次”用 effects.once。",
+   "要变身为老兵这类，改 u.name 并同步 atk / df / vet，参考内置猎狼犬团。"
+  ],
+  "examples": [
+   "猎狼犬团（card_unit_wolfhounds）：友方每部署或加入 1 个步兵 +1+1，攻击力 ≥6 时升为老兵 → 判断 new.type == 'infantry' 后 buff，再改名升级。",
+   "老兵猎狼犬团（card_unit_wolfhounds_vet）：一回合一次，友方加入步兵后所有友方步兵 +1+2 → once(sim, ('wolfhounds_vet', u.id)) 后遍历 buff。"
+  ],
+  "confidence": "medium"
+ },
+ "ally_operated": {
+  "label": "友方行动后",
+  "summary": "友方单位移动或攻击完之后调用，并告诉你这次行动花了多少行动费。",
+  "sig": "ally_operated(sim, u, x, paid)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位",
+   "x": "刚行动完的友方单位（保证还在场，阵亡的不触发；可能就是 u 自己）",
+   "paid": "这次行动付的行动费点数"
+  },
+  "returns": "",
+  "notes": [
+   "移动（推进到前线）和攻击都算一次行动。",
+   "u 自己行动后也会触发它自己的钩子。要排除自己就判 x is not u。",
+   "改 x.op 永久改变行动费，改 temp_op 才是本回合内的。"
+  ],
+  "examples": [
+   "蓝色军团（card_unit_blue_legion）：友方单位行动后，每花 1 点行动费使其 +1+1 → buff(x, paid, paid, sim, u)。",
+   "第 30 步兵团（card_unit_30_infantry_regiment）：友方德国单位行动后行动费 -1 → if x.faction == 'Germany' and u.op: u.op -= 1。"
+  ],
+  "confidence": "high"
+ },
+ "moved": {
+  "label": "移至前线时",
+  "summary": "单位自己从支援线推进到前线之后调用，模拟“移至前线时……”。",
+  "sig": "moved(sim, u)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "刚推进到前线的单位（带钩子的自己）"
+  },
+  "returns": "",
+  "notes": [
+   "只有自己推进才触发，友方别的单位推进不触发（那种要用 ally_operated）。",
+   "对方埋了合围反制时，推进会让前线单位全被消灭，这时钩子不触发。",
+   "下回合才生效的效果（对方下回合不能抽牌等）模拟不了，用 gain 记分，豹式 A 的内置写法是 gain(sim, u.side, R.DRAW_V)。"
+  ],
+  "examples": [
+   "豹式坦克 A 型（card_unit_panther_a）：移至前线时，下个敌方回合开始时敌方无法抽牌 → gain(sim, u.side, R.DRAW_V) 按少抽 1 张记分。"
+  ],
+  "confidence": "high"
+ },
+ "atk_raised": {
+  "label": "攻击力被提升",
+  "summary": "单位的攻击力被别的牌提升了 n 点之后调用，模拟“因其他卡牌增加攻击力时……”。",
+  "sig": "atk_raised(sim, u, n)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "被提升的单位（带钩子的自己）",
+   "n": "被提升的攻击点数"
+  },
+  "returns": "",
+  "notes": [
+   "只有调用 effects.buff 或 effects.temp_atk 时传了 sim 参数且攻击加成 > 0 才触发；不传 sim 就不触发。所以你自己写的别的卡里给友方加攻也要传 sim：buff(x, a, d, sim, 来源)。",
+   "来源（src）是 u 自己时不触发，避免自己触发自己。buff 的第五个参数传来源单位。",
+   "钩子里再给自己加攻要把 src 传 u：temp_atk(sim, u, 1, u)。",
+   "直接改 u.atk 不会触发。"
+  ],
+  "examples": [
+   "Sd Kfz 10 PaK 38（card_unit_sd_kfz_10_38）：因其他卡牌增加攻击力时，再 +1 攻到回合结束 → temp_atk(sim, u, 1, u)。"
+  ],
+  "confidence": "high"
+ },
+ "ally_order": {
+  "label": "友方下指令",
+  "summary": "友方每打出一张指令牌后调用，模拟“友方使用指令时……”。",
+  "sig": "ally_order(sim, u)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位"
+  },
+  "returns": "",
+  "notes": [
+   "指令本身的 play 结算之后调用。",
+   "“第二张指令”用 sim.played（本回合已打出牌数）判断，并加 u.side == sim.me：规划只模拟我方回合。",
+   "天气牌等也算指令。"
+  ],
+  "examples": [
+   "卡梅伦团（card_unit_cameronians）：每回合友方使用第二张指令时抽 2 张 → if sim.played == 2 and u.side == sim.me: R.draw(sim, u.side, 2)。"
+  ],
+  "confidence": "medium"
+ },
+ "enemy_order": {
+  "label": "敌方下指令",
+  "summary": "对方每打出一张指令牌后调用，模拟“敌方使用指令后……”。",
+  "sig": "enemy_order(sim, u)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位（与出牌者不同一方）"
+  },
+  "returns": "",
+  "notes": [
+   "对方回合不模拟，所以这钩子基本只影响“我方打出的指令”之后对方一侧的单位是否反应（比如我方打指令时，场上敌方带此钩子的单位触发）。",
+   "被压制（pinned）的单位卡面通常失效，需自己判断 u.pinned。",
+   "随机弃牌用 effects.rand_discard(sim, side)。"
+  ],
+  "examples": [
+   "第 169 掷弹兵团（card_unit_169_grenadiers）：敌方使用指令后其随机弃 1 张牌 → None if u.pinned else rand_discard(sim, other(u.side))。"
+  ],
+  "confidence": "medium"
+ },
+ "ally_intel": {
+  "label": "友方情报",
+  "summary": "友方使用情报牌（或情报效果）后调用，一次情报效果只触发一次，不管看几张牌。",
+  "sig": "ally_intel(sim, u)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位"
+  },
+  "returns": "",
+  "notes": [
+   "触发顺序：不带 intel_spawns 的先结算（军团 +1+1、雷兵团），带 intel_spawns 的“送单位”类最后结算，这样新送来的单位不吃这一次的加成。",
+   "“一回合一次”用 effects.once(sim, ('键', u.id))。",
+   "送单位用 effects.spawn(sim, u.side, 卡名)，满线会返回 None。"
+  ],
+  "examples": [
+   "军团（LEGION，日本衍生卡）：友方使用情报牌后 +1+1 → buff(u, 1, 1)。",
+   "塔尔努夫第 16 步兵团（card_unit_16th_tarnow_regiment）：送 1 个军团并抽 1 张 → spawn + R.draw，并设 intel_spawns=True。",
+   "雷兵团（card_unit_thunder_division）：一回合一次，使其他友方单位 +2+2 → once 后遍历 buff。"
+  ],
+  "confidence": "high"
+ },
+ "intel_spawns": {
+  "label": "情报送单位标记",
+  "summary": "标记：这张牌的 ally_intel 钩子是“送单位”类，应排在别的 ally_intel 之后结算。",
+  "sig": "intel_spawns = True",
+  "params": {},
+  "returns": "",
+  "notes": [
+   "只和 ally_intel 一起用，自己单独写没有作用。",
+   "目的：新送来的单位不吃同一次情报触发的 +1+1 之类加成，与游戏实际顺序一致。"
+  ],
+  "examples": [
+   "塔尔努夫第 16 步兵团（card_unit_16th_tarnow_regiment）：card(U+'16th_tarnow_regiment', intel_spawns=True)，并另写 @on('ally_intel', ...) 的送军团钩子。"
+  ],
+  "confidence": "high"
+ },
+ "ally_forecast": {
+  "label": "友方预报",
+  "summary": "友方完成一次预报（选天气）后调用，模拟“友方预报时……”。",
+  "sig": "ally_forecast(sim, u)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位"
+  },
+  "returns": "",
+  "notes": [
+   "预报本身由 effects.forecast(sim, side) 模拟，预报牌的 play / deploy 里调用它即可，引擎在里面再调用这个钩子。",
+   "选中的天气牌要下回合才进手牌，引擎按价值记账，不会真加进手牌。",
+   "卡组的 forecast_choice 决定选哪种天气。"
+  ],
+  "examples": [
+   "H8K 二式大艇（card_unit_kawanishi_h8k）：友方预报时抽 1 张 → R.draw(sim, u.side, 1)；部署时 deploy=lambda sim, c, t: forecast(sim, c.side)。"
+  ],
+  "confidence": "high"
+ },
+ "ally_converted": {
+  "label": "友方转换",
+  "summary": "友方完成一次转换效果后调用（一次转换效果只算一次，不管转了几张牌）。",
+  "sig": "ally_converted(sim, u, n)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位",
+   "n": "这次转换了几张牌"
+  },
+  "returns": "",
+  "notes": [
+   "转换本身用 effects.convert(sim, x, 新卡名, 来源方)：新单位原地替换、不触发部署和亡计、当回合不能行动。",
+   "convert 不会自己触发这个钩子，转换完要由你调用 effects.converted(sim, side, n) 才触发联动；一次效果转多张只调用一次。",
+   "刷出的单位用 effects.spawn。"
+  ],
+  "examples": [
+   "诺夫哥罗德第 312 团（card_unit_312th_novgorod）：友方转换卡牌时，把 1 个摩托化步兵第 6 团加入支援线 → spawn(sim, u.side, MOTOR)。"
+  ],
+  "confidence": "high"
+ },
+ "slot_gained": {
+  "label": "获得额外指挥点槽",
+  "summary": "一方额外获得指挥点槽（最大指挥点增加）时调用，按次数触发。",
+  "sig": "slot_gained(sim, u, n)",
+  "params": {
+   "sim": "模拟局面",
+   "u": "带钩子的单位",
+   "n": "这次增加的槽数（> 0）"
+  },
+  "returns": "",
+  "notes": [
+   "触发源是 sim_rules.gain_slot（即指令、部署效果里加指挥点槽的那个函数），自己写的卡想联动要用它给槽，不要直接改 max_kredits。",
+   "累计次数要自己记：热带闪电师把计数存在 sim 的自定义属性里（getattr/setattr），要按单位 id 分开。",
+   "多档升级（第 3 次升老兵）改 u.name 的同时同步 atk / df / vet。"
+  ],
+  "examples": [
+   "热带闪电师（card_unit_tropic_lightning）：第 1 次获得槽抽 1，第 2 次全体友方 +2+2，第 3 次升为 8/8 老兵 → 按次数分支。",
+   "第 47 步兵团旧版（card_unit_47th_infantry_regiment_old）：每获得 1 槽 +4+4 → buff(u, 4 * n, 4 * n, sim, u)。"
+  ],
+  "confidence": "medium"
+ },
+ "_guide": [
+  "注册：在 ai/cards.py 里 from effects import card, on, P, U（或 import effects）。两种写法等价：card(U+'xxx', deploy=..., deploy_targets=...) 一次给一张牌挂多个钩子；@on('play', P+'xxx') 装饰一个函数，可以一次写多个卡名。P='card_event_'（指令），U='card_unit_'（单位）。",
+  "指令卡至少要有 play(sim, c, t, k)，没有 play 的指令 AI 当作不认识，规划时永远不打它，也预判不了对手打出它。要指向目标就再写 options(sim, c) -> [(目标id, 抉择序号)]；二选一的抉择牌加 choose_one=True，play 里按 k 分支（0 = 卡面第一个选项）。研发类“加 A 或 B 进手牌”直接用 effects.research(a, b)。",
+  "单位卡的卡面效果按时机挂钩子：部署效果 deploy(sim, c, t)（可选目标写 deploy_targets，部署二选一加 deploy_choose_one 并把 deploy 改成四个参数），亡计 destroyed，被攻击 attacked，攻击前 attacking，造成伤害后 dealt，光环类 aura / stat_bonus / kw_aura / reduce，友方或敌方发生了什么的 ally_* / enemy_* 系列。纯白板单位和靠回合开始、回合结束触发的效果不用写。",
+  "目标一律是整数 id，0 = 无目标。用 sim.find(t) 取单位；目标可能是总部时用 effects.unit_or_hq(sim, c.side, t)；敌方总部 id = sim.side[other(c.side)]['hq'].id（other 从 sim 导入）。敌方单位目标列表用 effects.enemy_targets(sim, c.side, ('support','front'))，它会排除隐蔽单位，指令加 by_order=True 排除免疫指令的单位；友方用 sim.units(c.side) 自己过滤。",
+  "钩子在模拟局面里执行，必须真的改 sim，AI 才知道这张牌值多少：伤害 R.damage(sim, 目标, n, c.side)，消灭 R.destroy，抽牌 R.draw，进手 R.add_hand(sim, side, 卡名)，放单位 effects.spawn(sim, side, 卡名, 'support')，加数值 effects.buff(u, 攻, 防, sim, 来源)（传 sim 才会触发“攻击力被提升”联动），本回合攻击加成 effects.temp_atk，随机效果用 effects.rand_kill / rand_damage / rand_discard 或自己用 sim.rng 并置 sim.random_used = True。R 即 import sim_rules as R。",
+  "模拟不了的东西用 effects.gain(sim, side, 分值) 记分：牌库操作、下回合才触发的效果、对手下回合受限等。分值大致 1 分 = 抽 1 张牌（sim_rules.DRAW_V=2.0 是缺牌时抽 1 张的价值）；对敌方有利的效果传敌方的 side，会自动变成负分。别用 gain 去替代本回合就能直接改 sim 的效果，否则 AI 看不到场面变化。",
+  "“每回合一次”用 effects.once(sim, ('键', u.id))，第一次返回 True，之后 False。“第二张指令”看 sim.played，且要判 u.side == sim.me，因为规划只模拟我方回合。费用变化用 cost 钩子（基础费从 card_db.get(c.name)['kredits'] 取，别用 c.cost，快照里它可能已被减过），整场景的加费减费用 cost_aura。",
+  "钩子的参数里 u 是带钩子的场上单位（光环持有者），x / new / dead 是触发它的另一个单位，别搞混；签名以每个条目的 sig 为准，参数个数写错会在调用时抛异常。被抑制（suppress）的单位所有钩子失效，引擎自己处理。",
+  "mod 新卡只能给“原本没有模型”的卡注册：只要 cards.py 里动了任何一张内置卡（含已有模型的官卡）的钩子，整份 cards.py 会被撤销并在启动器里报“不能改已有卡的模型”。新卡的名字写完整内部名（card_unit_/card_event_ 开头）。cards.py 只能 import 白名单里的模块和成员（effects、sim_rules、sim、card_rules、card_db 和少量标准库），多写会在加载时被语法树检查拦下。",
+  "cards.py 加载失败（语法错、import 越界、改了内置卡）时只是这份模型不生效，新卡被当成白板单位或不认识的指令，不会让游戏崩；游戏里错误写进 _status.json 给启动器显示。",
+  "钩子运行时抛异常：规划路上会让这次搜索失败，退回原规划器或贪心兜底，AI 这回合可能打得很糟；cost 钩子抛异常则静默退回牌面费用。所以钩子里先判 None（目标可能已不在场）、先判列表是否为空，别假设目标一定存在。",
+  "写完先拿内置卡对照：找一张卡面最像的内置卡（platform/data/官卡效果总表.md 查中文卡面，ai_ref/cards_*.py 看实现）抄结构再改数值，比从零写稳得多；同类效果优先复用 effects 里的函数，不要自己手写移除、放置单位这类底层操作。"
+ ]
+}

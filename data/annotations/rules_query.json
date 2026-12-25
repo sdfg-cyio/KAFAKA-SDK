@@ -1,0 +1,527 @@
+{
+  "CustomAbilityAdd": {
+    "summary": "在 cardID 指定的目标卡上登记一条“自定义能力标记”：以 ability 字符串为键，把 giverID（授予者卡的编号）记进目标卡的 receivedAbilitiesFromCards[ability] 授予者列表。它本身不执行任何效果，只是挂标记；效果由授予者卡（giverID）自己的钩子、或引擎对少数内置键的检查来执行。",
+    "params": {
+      "ability": "能力键（字符串）。引擎只认少数内置键：'destruction'（目标被摧毁时引擎遍历授予者，调用授予者的 OnOtherCardDestroyed，即“使 1 个单位获得亡计”）、'lethal'、'excess'、'guard'、'cantMove'、'cantRetreat'、'cantBeSuppressed'、'cantBeSalvaged'、'cantBePinned'、'CantLoseShock'（这些由引擎或 BP_BoardCard 用 HasCustomAbility 检查）；'trigger' 和 'passive' 会让目标卡牌面效果栏出现对应图标。其余键（如 'cantAttack:location'、'targetAbility'、'custom'）是卡牌自己约定的暗号，由授予者卡在自己的钩子里用 HasCustomAbility / HasCustomAbilityFromCard 读取。",
+      "cardID": "被挂标记的目标卡编号（不是授予者）。常填 targetCard.self.cardID；总部用 GetLocationCardBySide 的 locationCardID；填 self.cardID 表示挂在自己身上。目标无效或 CanCardBeBuffed 为假时失败（无效目标会写日志 'customAbilityAdd must have a valid card'）。",
+      "giverID": "授予者卡编号，几乎总是 self.cardID。同一 ability 下按授予者去重：同一授予者重复添加会直接返回 qqq=false，不重复登记。移除时按它区分是谁挂的。",
+      "skipBuffTexts": "bool。false=在目标卡上生成一条增益文字记录（卡牌描述里显示该授予者的卡名，选择型卡会拼成 卡名_序号）；true=不显示，用于隐藏的内部标记（如 'cantAttack:location' 本回合限制）。",
+      "skipSubActions": "bool。实际用量全为 false。true 时跳过通知（不向客户端发 NotifyCustomAbilityAdd 动画/日志）。AddCustomGameplayTag 内部传 true。",
+      "skipAddToBattlelog": "bool。传给通知，true=不写入对战记录。几乎都是 false。",
+      "qqq": "输出 bool。已存在同一授予者或目标无效时为 false；成功时的取值反汇编里没看到显式赋值，未确认，卡里一律不使用该返回值，可忽略。"
+    },
+    "returns": "qqq（bool）：失败路径显式给 false，成功路径未见显式赋值；卡面逻辑不依赖它。",
+    "notes": [
+      "标记执行者：挂上的“效果”不是目标执行的，而是授予者卡（giverID）在自己的钩子里读取。例：101 步兵团钳击时对自身 CustomAbilityAdd('trigger', card.self.cardID, self.cardID)，之后它自己的 OnOtherCardAttacks 里用 tempCard.HasCustomAbilityFromCard('trigger', self.cardID) 判断，再 ChangeAttack/ChangeDefense。",
+      "亡计类：CustomAbilityAdd('destruction', 目标, self.cardID) 后，再 TriggerDestruction(目标) 即可立刻触发；之后目标死亡时，引擎对授予者卡调用 OnOtherCardDestroyed(目标, ...)，所以授予者卡必须实现该钩子并读取 tempCardID 判断。",
+      "授予者离场或被压制时要自己 CustomAbilityRemove，否则标记残留（官方卡在 OnSuppressed / OnLeaveBoardOrOwner / OnPincerEffectRemoved 里成对移除）。",
+      "用 cardID 填总部可把持续规则挂在总部上，但标记仍记着授予者，授予者负责在钩子里检查总部上有没有标记。",
+      "状态不会自动持久，需要跨回合保存的数据另用 JSON_SetInt 等并 PersistCustomFields。",
+      "ability 是区分大小写的字符串，拼写必须与读取方一致（引擎里有 'CantLoseShock' 这种大写开头的键）。"
+    ],
+    "use_for": [
+      "钳击：本单位攻击时获得 +1+1（给自己挂 'trigger'，攻击时由自己的钩子判断）",
+      "使 1 个单位获得：亡计（挂 'destruction' 后触发亡计）",
+      "本回合无法攻击敌方总部（挂 'cantAttack:location' 之类自定义键并用 skipBuffTexts=true）",
+      "使单位无法被压制/无法后撤/无法移动（挂对应内置键）"
+    ],
+    "examples": [
+      "101_infantry_regiment：钳击：本单位攻击时获得 +1+1：CustomAbilityAdd('trigger', 钳击所在单位的 cardID, self.cardID, false,false,false, qqq)，由自己的 OnOtherCardAttacks 读取",
+      "jungle_warfare：使 1 个单位获得亡计并触发：CustomAbilityAdd('destruction', targetCard.self.cardID, self.cardID, ...) 然后 TriggerDestruction",
+      "fw_200_condor：部署：本回合无法攻击敌方总部：CustomAbilityAdd('cantAttack:location', self.cardID, self.cardID, true, false, false, qqq)，skipBuffTexts=true 隐藏文字"
+    ],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions 中 CustomAbilityAdd/Remove 实现（读写 receivedAbilitiesFromCards、ChangeBuffsFromCards 生成文字、NotifyCustomAbilityAdd 通知）；TriggerDestruction 中对 'destruction' 键遍历授予者调用 OnOtherCardDestroyed；101_infantry_regiment、jungle_warfare 卡的钩子；BP_BoardCard 对 'trigger'/'passive'/'destruction' 的图标判断。成功时 qqq 的值未在反汇编看到。"
+  },
+  "CustomAbilityRemove": {
+    "summary": "撤销 CustomAbilityAdd 挂的标记：从 cardID 目标卡的 ability 键下移除 giverID（或所有授予者）。",
+    "params": {
+      "ability": "要移除的能力键，须与添加时一致。",
+      "cardID": "目标卡编号（被挂标记的那张），常是 self.cardID 或事件里的 card.self.cardID。目标无效时写日志 'Remove custom ability must have a valid card' 并返回 false。",
+      "giverID": "要移除的授予者编号，通常 self.cardID。",
+      "RemoveAllGivers": "bool。false=只移除 giverID 这一个授予者的登记；true=清掉该键下所有授予者（用于彻底清除，如净化类）。",
+      "qqq": "输出 bool，目标无效时为 false；其余未确认，卡里不依赖。"
+    },
+    "returns": "qqq（bool）：目标无效时 false。",
+    "notes": [
+      "移除时也会同步调用 ChangeBuffsFromCards 清除对应的增益文字。",
+      "ability='destruction' 有专门分支：遍历授予者逐个清理文字。",
+      "要和添加时的 cardID/giverID 配对：钳击效果在 OnPincerEffectRemoved 里移除，压制在 OnSuppressed/OnOtherCardSuppressed 里移除。"
+    ],
+    "use_for": ["钳击失效时撤掉攻击加成标记", "单位被压制、离场时撤销自己授予的持续效果"],
+    "examples": [
+      "101_infantry_regiment：OnPincerEffectRemoved：CustomAbilityRemove('trigger', card.self.cardID, self.cardID, false, qqq)",
+      "2nd_para_c：钳击：消灭受到本单位对战伤害的单位：OnPincerEffectRemoved 里 CustomAbilityRemove('lethal', ...)"
+    ],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions 中 CustomAbilityRemove 实现；101_infantry_regiment 卡面与用法。"
+  },
+  "AddGameplayRestriction": {
+    "summary": "给某一方加一条限制规则（无法抽牌、无法使用指令等），持续指定回合数，规则记在 GameState 里。",
+    "params": {
+      "side": "受限制的一方（Side 枚举，1/2 为玩家双方）。填敌方时用 GetOppositeSide 的结果；填 self.side 限制己方；GetClientSide 用于战役教程。",
+      "type": "EGameplayRestrictions 枚举，由官方卡反推：0=无法抽牌（panther_a、hipper）；1=无法增加指挥点槽（hipper：无法增加指挥点槽或抽牌）；2=无法使用指令（elusive_force、air_raid、reichsbank、60th_cavalry）；3=无法部署单位（u_99、tirpitz）；4=陆军无法攻击（mud）；5=手牌无法被弃掉（finnish_boys）。",
+      "cardID": "来源卡编号，几乎总是 self.cardID，用于之后按来源移除。",
+      "turnsToLast": "持续回合数。1=限制下个对方回合（官方多数）；999999/9999=几乎永久，需用 RemoveGameplayRestriction 手动撤；其它如 3、5 用于战役。"
+    },
+    "returns": "",
+    "notes": [
+      "“下个敌方回合”一类效果通常在 OnPlayedFromHand 里直接加 turnsToLast=1，或在 OnStartOfTurn 里加（卡牌文字“下个敌方回合开始时”）。",
+      "双方同时限制需要对两个 side 各调用一次（60th_cavalry 对 byte(1)、byte(2) 各加一次）。",
+      "永久性限制（999999）要在卡离场时用 RemoveGameplayRestriction 配对移除，否则一直存在。",
+      "type 的枚举名未直接看到，上面是按卡面反推。0/1 对应的具体含义与卡面吻合，但 mud 的 4 是否仅限陆军、其他战役用法未全验证。"
+    ],
+    "use_for": ["下个敌方回合，敌方无法使用指令", "下个敌方回合，敌方无法部署单位", "敌方无法抽牌/无法增加指挥点槽", "友方手牌无法被弃掉"],
+    "examples": [
+      "mud：下个敌方回合，所有陆军无法攻击：AddGameplayRestriction(GetOppositeSide结果, byte(4), self.cardID, 1)",
+      "elusive_force：下个敌方回合，敌方无法使用指令：AddGameplayRestriction(敌方side, byte(2), self.cardID, 1)",
+      "finnish_boys：友方手牌无法被弃掉：OnEnterPlay: AddGameplayRestriction(self.side, byte(5), self.cardID, 9999)，离场用 RemoveGameplayRestriction"
+    ],
+    "confidence": "medium",
+    "evidence": "实现为构造 GameplayRestrictionEffect(AffectedSide, RestrictionType, CardID, TurnsRemaining) 交给 GameState 并通知客户端；type 含义由各官卡卡面与实参对照反推。"
+  },
+  "RemoveGameplayRestriction": {
+    "summary": "移除 AddGameplayRestriction 加的限制规则。",
+    "params": {
+      "side": "要解除限制的一方，须与添加时一致。",
+      "type": "限制类型，须与添加时一致（含义见 AddGameplayRestriction）。",
+      "cardID": "来源卡编号，通常 self.cardID，只移除这张卡加的那条。",
+      "removeAll": "bool。false=只移除该来源卡的那条；true 可能清掉该 side/type 下全部（未见使用，未确认）。",
+      "qqq": "输出 Int，内容未确认，卡里不使用。"
+    },
+    "returns": "qqq（Int），未确认。",
+    "notes": ["常放在 OnLeaveBoardOrOwner/OnAfterLeaveBoard/OnCardReset 里与永久限制配对。", "60th_cavalry 对 byte(1)、byte(2) 各移除一次。"],
+    "use_for": ["持续规则型单位离场后解除限制"],
+    "examples": [
+      "finnish_boys：OnLeaveBoardOrOwner：RemoveGameplayRestriction(self.side, byte(5), self.cardID, false, qqq)",
+      "60th_cavalry_regiment：OnAfterLeaveBoard：对 byte(1)、byte(2) 各 RemoveGameplayRestriction(side, byte(2), self.cardID, false, qqq)"
+    ],
+    "confidence": "medium",
+    "evidence": "实现调用 GameState.RemoveGameplayRestrictionEffect(side,type,cardID,removeAll) 并通知；removeAll 的确切语义是按名字推断。"
+  },
+  "AddCustomGameplayTag": {
+    "summary": "给 cardToAdd 指定的卡加一个自定义游戏标签（如 subtype.navy），效果是让它在判定里算作该子类型。",
+    "params": {
+      "TagToAdd": "GameplayTag 结构，如 subtype.navy。内部把标签名转小写后调用 CustomAbilityAdd(标签名小写, cardToAdd, instigatorID, true, true, false)，即本质是用标签名作键的自定义能力标记。",
+      "cardToAdd": "目标卡编号。官方卡常用 self.affectedCardID（卡组顶牌，OnAfterDeckChanged 里引擎给出）。",
+      "instigatorID": "授予者卡编号，常填 self.cardID。",
+      "qqq": "输出 Int，未确认，不使用。"
+    },
+    "returns": "qqq（Int），未确认。",
+    "notes": [
+      "标签无效（IsGameplayTagValid 为假）时什么都不做。",
+      "跳过增益文字和通知，是静默标记。",
+      "要让别处认出这个标签，要求读取方用 getHasGameplayTag/HasCustomAbility 的逻辑覆盖自定义标记；IsTopDeckNavy 用 getHasGameplayTag(subtype.navy) 判断卡组顶牌是否海军。",
+      "配对移除用 RemoveCustomGameplayTag，通常在 OnEndOfTurn 或离场时。"
+    ],
+    "use_for": ["友方卡组顶的牌算作是海军", "使卡组顶的牌算作某类型直到下个友方回合结束"],
+    "examples": [
+      "lovat_scouts：友方卡组顶的牌算作是海军：OnAfterDeckChanged 里 AddCustomGameplayTag(subtype.navy, self.affectedCardID, self.cardID, qqq)",
+      "betasom：使卡组顶的牌算作海军，直到下个友方回合结束：OnPlayedFromHand 添加，OnEndOfTurn 移除"
+    ],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions 中 AddCustomGameplayTag 实现直接调用 CustomAbilityAdd；lovat_scouts、betasom 卡面。"
+  },
+  "RemoveCustomGameplayTag": {
+    "summary": "移除 AddCustomGameplayTag 加的自定义标签。",
+    "params": {
+      "TagToRemove": "GameplayTag 结构，须与添加时一致。",
+      "cardToRemove": "目标卡编号，常 self.affectedCardID。",
+      "instigatorID": "授予者卡编号，常 self.cardID。",
+      "removeAll": "bool。false=只移除该授予者的；true 猜测为移除所有授予者（未见使用，未确认）。",
+      "qqq": "输出 Int，未确认。"
+    },
+    "returns": "qqq（Int），未确认。",
+    "notes": ["卡组顶牌变化（OnAfterDeckChanged）时要先对旧顶牌移除、再对新顶牌添加。"],
+    "use_for": ["卡组顶牌不再算作海军", "持续到回合结束的标签到期清除"],
+    "examples": [
+      "lovat_scouts：OnAfterLeaveBoard：RemoveCustomGameplayTag(subtype.navy, self.affectedCardID, self.cardID, false, qqq)",
+      "betasom：OnEndOfTurn 里 RemoveCustomGameplayTag(subtype.navy, self.affectedCardID, self.cardID, false, qqq)"
+    ],
+    "confidence": "medium",
+    "evidence": "与 AddCustomGameplayTag 对称；未单独读 RemoveCustomGameplayTag 反汇编，由用例和对称性推断。"
+  },
+  "AddToTriggerQueue": {
+    "summary": "把一张卡加入“触发队列”，并让引擎登记它的部署触发（ExecuteOnDeploymentTriggered），之后用 ResolveTriggerQueue 逐个重放这些卡的 OnPlayedFromHand。",
+    "params": {
+      "Card": "要排队的卡对象，常是 self（让自己的打出效果在选完目标后再执行一次/延后执行），也可以是从数组里取出的别的单位（空中护航排的是友方单位）。"
+    },
+    "returns": "",
+    "notes": [
+      "实现：把 Card 加进 self.TriggerQueue，再调用 ExecuteOnDeploymentTriggered 取得“多触发”次数 TriggerMultiple，并按次数重复加入。",
+      "ResolveTriggerQueue 取队首卡并调用 OnPlayedFromHand(currentTarget, secondTarget)，所以排队的卡的 OnPlayedFromHand 会被重新执行，要注意重入。",
+      "在选择型卡里（OnHandTargetSelected）常见：选完后 AddToTriggerQueue(self) 以便在选择之后继续执行主效果；未见这些卡显式调用 ResolveTriggerQueue，由引擎在 HandleExtraPlayTriggersAfterSelectHandCard 里收尾。",
+      "该函数用量只有 6 次，细节较偏门，确切时序未完全确认。"
+    ],
+    "use_for": ["触发所有友方单位的非指向部署（空中护航）", "开发/发现类选择完成后再触发后续效果"],
+    "examples": [
+      "air_escort：触发所有友方单位的非指向部署：循环对每个友方单位 AddToTriggerQueue(单位)，随后 ResolveTriggerQueue()",
+      "the_rock_of_gibraltar：开发敌方卡组 1 张再开发友方 1 张：OnHandTargetSelected 里 AddToTriggerQueue(self)"
+    ],
+    "confidence": "medium",
+    "evidence": "BP_CardFunctions 的 ExecuteUbergraph 片段（Array_Add 到 TriggerQueue、ExecuteOnDeploymentTriggered、取队首调用 OnPlayedFromHand）及 air_escort、the_rock_of_gibraltar 用例。"
+  },
+  "ResolveTriggerQueue": {
+    "summary": "依次取出触发队列里的卡，调用它们的 OnPlayedFromHand，执行排队的部署效果。",
+    "params": {},
+    "returns": "",
+    "notes": ["与 AddToTriggerQueue 成对，先全部加入再一次 Resolve。", "队列为空时无动作。", "HandleExtraPlayTriggersAfterSelectHandCard（引擎）也会调用它。"],
+    "use_for": ["一次触发多个友方单位的部署效果"],
+    "examples": ["air_escort：TriggerMultipleDeploymentEffects 钩子里，遍历单位 AddToTriggerQueue 后 ResolveTriggerQueue()"],
+    "confidence": "medium",
+    "evidence": "ExecuteUbergraph 片段：循环 Array_Get(TriggerQueue,0)、Array_Remove、NextCardTrigger.OnPlayedFromHand(currentTarget, secondTarget)。"
+  },
+  "ApplyGameplaySideEffect": {
+    "summary": "给某一方的“阵营效果持有者”加一个带标签的效果（如 sideeffect.blockgotcha 阻止反制触发），记下来源卡、持续策略和回合数。",
+    "params": {
+      "SideToApply": "效果生效的一方。官方用法对己方和敌方各调用一次（双方反制都无法触发）。",
+      "EffectTag": "GameplayTag，效果类型，已见 sideeffect.blockgotcha（阻止反制）。",
+      "InstigatorCard": "来源卡对象，常 self。之后按 (标签, 来源卡) 移除。",
+      "DurationPolicy": "EDurationPolicy 枚举。已见 byte(3)，配合 TurnsToLast=0，推断为“无限期/直到手动移除”，未确认。",
+      "TurnsToLast": "持续回合数。DurationPolicy=3 时给 0。",
+      "qqq": "输出 Int，未确认。"
+    },
+    "returns": "qqq（Int），未确认。",
+    "notes": [
+      "实现：构造 GameplayEffect(EffectTag, InstigatorCard, DurationPolicy, RemainingTurns, EffectValue=0)，交给 GameState.GetSideEffectHolderBySide(side) 的 ApplyGameplayEffect。",
+      "仅一张官方卡（c6n_saiun）使用，且与位置变化联动：进入支援阵线时 Apply，离开/被压制时 Remove。",
+      "移除方式是 RemoveGameplaySideEffect，按 (标签, 来源卡) 配对。"
+    ],
+    "use_for": ["在支援阵线时，双方反制无法触发"],
+    "examples": ["c6n_saiun：在支援阵线时，无法被陆军攻击，双方反制无法触发：OnCardLocationMoved 里对两方 ApplyGameplaySideEffect(side, sideeffect.blockgotcha, self, byte(3), 0, qqq)"],
+    "confidence": "medium",
+    "evidence": "实现读取清晰；DurationPolicy=3 的含义和 EffectValue 作用没有更多用例佐证。"
+  },
+  "RemoveGameplaySideEffect": {
+    "summary": "按标签和来源卡移除 ApplyGameplaySideEffect 加的阵营效果。",
+    "params": {
+      "SideToRemove": "移除效果的一方，要与添加时对应。",
+      "EffectTag": "要移除的效果标签。",
+      "InstigatorCard": "来源卡对象，常 self；只移除由这张卡加的。",
+      "qqq": "输出 Int，未确认。"
+    },
+    "returns": "qqq（Int），未确认。",
+    "notes": ["实现：EffectHolder.RemoveGameplayEffectByInstigator(EffectTag, InstigatorCard)。", "c6n_saiun 在 OnSuppressed 和 OnCardLocationMoved（离开支援阵线）时调用，对己方和敌方各一次。"],
+    "use_for": ["离开支援阵线或被压制后恢复反制触发"],
+    "examples": ["c6n_saiun：OnSuppressed：对 self.side 和敌方各 RemoveGameplaySideEffect(side, sideeffect.blockgotcha, self, qqq)"],
+    "confidence": "medium",
+    "evidence": "实现读到；只有一张官方卡使用。"
+  },
+  "GetCardFromID": {
+    "summary": "按卡编号取得卡对象。",
+    "params": {
+      "cardID": "卡的编号（如 self.cardID、targetCard.self.cardID、JSON_GetInt 里存的编号、数组元素是编号数组时的某一项）。",
+      "card": "输出，对应的卡对象；编号不存在时为无效对象，应先 IsValid 判断。"
+    },
+    "returns": "card：BaseCardObject 对象，不是编号。",
+    "notes": [
+      "实现：GameState.FetchCardFromCardID。适用于任何位置的卡（手牌、卡组、场上），不限制是否在场。",
+      "官方卡几乎总是先 GetCardFromID 再 IsValid 再用。",
+      "与 Get_X_AndMoreAttackCardsOnBoard、GetDeckByside、JSON_GetInt 这类返回编号的函数配合，把编号还原为对象。"
+    ],
+    "use_for": ["把之前存下的编号还原成卡对象再改数值", "牌库/手牌编号数组逐个取卡"],
+    "examples": [
+      "raf_ground_crew：友方喷火具有 -2 花费：OnOtherCardDrawnFromDeck 里 GetCardFromID(self.tempCardID, card) 取刚抽到的牌后 ChangeKreditCost",
+      "JSON_GetInt 取出存储的编号后 GetCardFromID 再 CustomAbilityRemove 等"
+    ],
+    "confidence": "high",
+    "evidence": "实现一行 FetchCardFromCardID；用量 502 次，用法一致。"
+  },
+  "GetTargetedCard": {
+    "summary": "取得调用者（通常 self）当前选中的目标卡，主要在 CanPlayFromHand 里判断“有没有选目标、目标是谁”。",
+    "params": {
+      "callerCard": "必须传 self；传无效对象会写日志 'You should always provide GetTargetedCard with the caller'。",
+      "hasTarget": "输出 bool，是否有目标。",
+      "card": "输出，目标卡对象；无目标时为 null。"
+    },
+    "returns": "hasTarget（bool）+ card（卡对象，不是编号）。",
+    "notes": [
+      "取值优先级：先看 callerCard.targetOverride（有效则用它），否则取 callerCard.currentTarget，都无效则 hasTarget=false。",
+      "依赖：目标由出牌界面/AI 在打出前写入 callerCard.currentTarget；只在 CanPlayFromHand 等选目标阶段有意义。OnPlayedFromHand 里目标已经作为 targetCard 形参传入，不需要再调。",
+      "只给第一目标；双目标用 GetTwoTargetedCards。",
+      "常见后续：对目标取相邻（GetAdjacentCards）、取同阵线、判断是否存在合法目标。"
+    ],
+    "use_for": ["指向型卡的可打出条件判断", "目标是否在前线、是否满足条件的校验"],
+    "examples": [
+      "cruiser_mk_iii：钳击 +2 攻击力：CanPlayFromHand 里 GetTargetedCard(self, hasTarget, card)",
+      "irish_guards：同样模板，CanPlayFromHand 里取目标"
+    ],
+    "confidence": "high",
+    "evidence": "实现读到：targetOverride → currentTarget → 无；442 次用量全在 CanPlayFromHand。"
+  },
+  "GetTwoTargetedCards": {
+    "summary": "取得调用者的第一目标和第二目标（双指向卡）。",
+    "params": {
+      "callerCard": "必须传 self。",
+      "hasFirstTarget": "输出 bool，第一目标是否有效。",
+      "hasSecondTarget": "输出 bool，第二目标是否有效。",
+      "firstTarget": "输出，第一目标：targetOverride 有效则用它，否则 currentTarget。",
+      "secondTarget": "输出，第二目标：secondTargetOverride 有效则用它，否则 secondTarget。"
+    },
+    "returns": "两个 bool 和两张卡对象。",
+    "notes": ["只用于 CanPlayFromHand；之后常接 BoardHasValidSecondTarget 检查是否存在合法第二目标。", "调用者无效写日志同 GetTargetedCard。"],
+    "use_for": ["指向 2 个单位的卡的可打出判断"],
+    "examples": ["12 张双目标卡的 CanPlayFromHand 都先 GetTwoTargetedCards，再 BoardHasValidSecondTarget(self, firstTarget, ...)"],
+    "confidence": "high",
+    "evidence": "实现读到，用量与 BoardHasValidSecondTarget 紧接。"
+  },
+  "BoardHasValidSecondTarget": {
+    "summary": "检查场上是否存在能与 firstTarget 组成合法组合的第二目标，返回第一个找到的。",
+    "params": {
+      "targetingCard": "发起指向的卡，传 self。",
+      "firstTarget": "已选的第一目标（来自 GetTwoTargetedCards）。",
+      "hasValidSecondTarget": "输出 bool，是否存在合法第二目标。",
+      "possibleSecondTarget": "输出，找到的第一个合法第二目标；第一目标本身就无效时返回 targetingCard；找不到时 null。",
+      "reason": "输出 Str，失败原因：第一目标无效时给 IsValidAsFirstTarget 的原因；没有第二目标时为 'must_have_a_valid_second_target'；成功为空串。"
+    },
+    "returns": "hasValidSecondTarget（bool）、possibleSecondTarget（卡对象）、reason（字符串）。",
+    "notes": [
+      "实现：先 targetingCard.IsValidAsFirstTarget(firstTarget)，再对 GetAllCardsOnBoard(includeCovert=卡是否有自定义属性 canTargetCovert) 逐张用 targetingCard.AreBothTargetsValid(firstTarget, 候选) 判断。所以合法性取决于该卡自己实现的 IsValidAsFirstTarget / AreBothTargetsValid。",
+      "遍历的是全场（含总部时取决于 GetAllCardsOnBoard 是否含总部）。"
+    ],
+    "use_for": ["双指向卡：打出前检查是否存在第二个可选目标"],
+    "examples": ["12 张双目标卡 CanPlayFromHand：GetTwoTargetedCards(self,...) 后 BoardHasValidSecondTarget(self, firstTarget, has, possible, reason)"],
+    "confidence": "high",
+    "evidence": "实现完整读到。"
+  },
+  "GetLocationCardBySide": {
+    "summary": "取得某一方的总部（地点卡）。",
+    "params": {
+      "card": "输出，该方总部的卡对象。",
+      "locationCardID": "输出，总部的卡编号。",
+      "side": "哪一方：self.side=己方总部，GetOppositeSide 的结果=敌方总部。"
+    },
+    "returns": "card（总部对象）和 locationCardID（Int 编号）两个都给。",
+    "notes": ["总部也是一张卡，可被 DamageCard、ChangeDefense 等操作；用来给总部加防御、对总部造成伤害、把效果挂在总部上。", "官方常用 locationCardID 或 card.self.cardID 作为 CustomAbilityAdd 的 cardID。", "实现：GameState.GetLocationCardBySide。"],
+    "use_for": ["使友方总部获得 +N 防御", "对敌方总部造成 N 点伤害", "把持续规则挂在总部上"],
+    "examples": [
+      "fortification：使友方总部获得 +7 防御力：GetLocationCardBySide(card, id, self.side) 后 ChangeDefense(card, ..., 7, 1)",
+      "baluch_regiment：部署：使友方总部获得 +3 防御力：同上"
+    ],
+    "confidence": "high",
+    "evidence": "实现转调 GameState；卡面对照。"
+  },
+  "GetCardsOnBoardBySide": {
+    "summary": "取得某一方场上的卡（单位，可选包含总部等非单位卡），返回卡对象数组。",
+    "params": {
+      "side": "哪一方；self.side=己方，GetOppositeSide 结果=敌方。注意按卡当前归属 side 筛选。",
+      "unitsOnly": "bool。true=只要单位（IsUnit）；false=所有在场卡，可能含总部等非单位卡（总部是否算 IsLocatedOnBoard 未能从反汇编确认）。官方 276 次 true、44 次 false。",
+      "includeCovertCards": "bool。false=排除尚未揭示的伏击（隐蔽）卡；true=包含。若要“没有敌方单位”的判断，官方用 true 以免漏掉隐蔽单位。",
+      "cards": "输出，卡对象数组（Array<BaseCardObject>），不是编号。"
+    },
+    "returns": "cards：卡对象数组，包含前线和支援线全部位置（前线是双方共用，按卡的 side 区分）。",
+    "notes": [
+      "过滤条件：总防御 > 0、IsLocatedOnBoard、side 相等、隐蔽卡按 includeCovertCards，最后若 unitsOnly 再要求 IsUnit。",
+      "后续常接 GetRandomCard 取随机一个，或 DamageMultipleCards/ChangeAttack 对数组批量操作。",
+      "GetUnitTypeCountOnBoard、GetCardsToTheLeft 内部都以它为基础。"
+    ],
+    "use_for": ["友方/敌方所有单位获得 +N", "随机对 1 个敌方单位造成伤害", "敌方没有单位时的条件判断"],
+    "examples": [
+      "1er_hussards：友方回合结束时若没有敌方单位抽 1 张：GetCardsOnBoardBySide(敌方side, true, true, cards)",
+      "6th_brigade_nz：GetCardsOnBoardBySide(敌方side, false, false, cards)"
+    ],
+    "confidence": "high",
+    "evidence": "实现读到过滤条件；总部是否包含属推断。"
+  },
+  "GetRandomCard": {
+    "summary": "从给定卡对象数组里随机挑一张。",
+    "params": {
+      "cards": "名义上是输出，实际是传入的候选数组（签名里被标成 ▶ 因为是引用参数）：来自 GetCardsOnBoardBySide、GetAllCards 等，或 self.possibleCards。",
+      "skipCustomAlways": "bool。false=若数组里有带 'AlwaysSelectedAsRandom' 自定义属性的卡，则只在这些卡里随机（强制被选中）；true=忽略该属性，纯随机。",
+      "randomCard": "输出，选中的卡对象；数组为空时为 null。"
+    },
+    "returns": "randomCard：卡对象，不是编号；空数组为 null。",
+    "notes": ["随机用引擎的 RandomIntFromRangeWithStream（有种子的随机流，保证联机一致），不用 Kismet 随机。", "使用前要 IsValid 判空。", "“随机对敌方目标造成伤害”要先用 GetCardsOnBoardBySide 合并总部（需另取 GetLocationCardBySide）。"],
+    "use_for": ["随机对 1 个敌方单位造成伤害", "随机消灭/压制 1 个单位", "随机弃/洗入手牌"],
+    "examples": [
+      "shifting_doctrine：随机将 1 张手牌洗入卡组：GetRandomCard(手牌数组, false, randomCard)",
+      "6th_brigade_nz：GetRandomCard(GetCardsOnBoardBySide 的结果, false, randomCard)"
+    ],
+    "confidence": "high",
+    "evidence": "实现读到 AlwaysSelectedAsRandom 分支和随机流；用法一致。"
+  },
+  "GetAllUnitsOnBoard": {
+    "summary": "取得全场所有单位（双方），卡对象数组。",
+    "params": {
+      "includeCovertCards": "bool。false=排除未揭示的伏击单位；true=包含。官方 151 次 false。",
+      "cards": "输出，单位卡对象数组。"
+    },
+    "returns": "cards：卡对象数组。",
+    "notes": ["过滤条件：IsUnit、IsLocatedOnBoard、防御 > 0、隐蔽按 includeCovertCards。因此不含总部，不含手牌/卡组中的卡。", "不分前线/支援线、不分阵营。"],
+    "use_for": ["消灭所有单位", "对所有单位造成伤害", "所有单位获得 +N"],
+    "examples": ["to_the_last_man：消灭所有单位：GetAllUnitsOnBoard(false, cards) 后 DestroyMultipleCards", "maelstrom：对所有非老兵单位造成 4 点伤害：GetAllUnitsOnBoard(false, cards) 后筛选"],
+    "confidence": "high",
+    "evidence": "实现读到所有过滤条件。"
+  },
+  "GetAllCards": {
+    "summary": "取得本局所有卡（战斗中全部卡，包括手牌、卡组、场上、墓地等），卡对象数组。",
+    "params": {"cards": "输出，卡对象数组，不过滤位置和阵营。"},
+    "returns": "cards：卡对象数组。",
+    "notes": ["实现是 GameState.GetAllCardInBattle，不过滤。后面要自行判断 side/location/名字。", "常用于查找“友方喷火”这类按卡名/类型过滤的持续效果。", "数组很大，只在必要时使用。"],
+    "use_for": ["友方喷火具有 -2 花费这类全局类型过滤", "对所有符合名字的卡批量修改"],
+    "examples": ["raf_ground_crew：友方喷火具有 -2 花费，其部署时获得 +1+1：OnEnterPlay: GetAllCards(cards) 逐张过滤后 ChangeKreditCost", "3rd_canadian_division：友方被收缴单位具有 -2 花费：GetAllCards(cards)"],
+    "confidence": "high",
+    "evidence": "实现一行 GetAllCardInBattle。"
+  },
+  "GetAllCardsOnBoard": {
+    "summary": "取得所有在场卡（双方），卡对象数组。",
+    "params": {
+      "includeCovertCards": "bool。false=排除未揭示的伏击卡；true=包含。",
+      "cards": "输出，卡对象数组。"
+    },
+    "returns": "cards：卡对象数组。",
+    "notes": ["过滤条件仅为 IsLocatedOnBoard 和隐蔽卡判断，比 GetAllUnitsOnBoard 少了 IsUnit 和防御>0 的检查，因此可能包含总部（取决于 IsLocatedOnBoard 对总部的定义，未确认）。", "BoardHasValidSecondTarget 用它枚举候选第二目标。"],
+    "use_for": ["给全场所有卡挂标记（如全体单位获得某能力）", "枚举所有可能目标"],
+    "examples": ["14_panzergrenadier：友方部署坦克时升为老兵：GetAllCardsOnBoard(false, cards) 后过滤坦克", "BoardHasValidSecondTarget 内部用 GetAllCardsOnBoard 找第二目标"],
+    "confidence": "medium",
+    "evidence": "实现读到；总部包含与否未确认。"
+  },
+  "GetAllActiveStaticCards": {
+    "summary": "取得卡库里所有“可用的静态卡”（卡牌模板，不是场上实例），用于随机生成/发现类效果。",
+    "params": {
+      "includeNotAttainable": "bool。false=只含当前启用的卡包里的卡（基础包按地区版本限制）；true=额外包含不可获得的卡（卡包 2~7 的卡，如特殊/战役卡）。GetChooseSpawnCards 里有 7 次 true。",
+      "includeReserved": "bool。通常是 IsCardReserved 的结果：为 true 时保留被标为“保留”的卡，为 false 时把它们排除（具体语义由外部通知返回，未确认）。",
+      "cards": "输出，静态卡对象数组，已按卡名排序。"
+    },
+    "returns": "cards：静态卡（模板）对象数组。",
+    "notes": ["已通过 NotifyCheckCardBlacklisted 排除黑名单卡；当选中地区限制（IsChinaISBN）时只含基础包。", "常接 GetRandomCard 从中随机发现，再用卡名 SpawnCard…生成。", "常与 IsCardReserved(self.name) 配对：先判断自己是否保留，再把结果传入 includeReserved。", "用量中大部分出现在 GetChooseSpawnCards（选择型发现卡的候选池钩子）。"],
+    "use_for": ["随机将 1 个美国精英单位加入支援阵线", "发现/开发类：从全卡库按条件挑选候选"],
+    "examples": ["partnership：随机将 1 个美国精英单位加入支援阵线：IsCardReserved(self.name, r) 后 GetAllActiveStaticCards(false, r, cards)，再过滤并 GetRandomCard", "retribution：GetChooseSpawnCards 里 GetAllActiveStaticCards(true, r, cards)"],
+    "confidence": "medium",
+    "evidence": "实现读到卡包过滤和黑名单、保留检查；includeReserved 具体含义靠名字和用法推断。"
+  },
+  "IsCardReserved": {
+    "summary": "问外部系统某个卡名是否被“保留”（reserved），结果用于 GetAllActiveStaticCards 的 includeReserved。",
+    "params": {
+      "InCardName": "卡的内部名，官方几乎总填 self.name。",
+      "IsReserved": "输出 bool，是否被保留。"
+    },
+    "returns": "IsReserved（bool）。",
+    "notes": ["实现：CardFunctionsNotifier.NotifyCheckCardReserved，交由外部（客户端/服务端）决定，反汇编里看不到判定逻辑，含义靠名字推断：可能是卡被发现池/模式限制（如保留给某类内容）。", "常紧接 GetAllActiveStaticCards，或 SpawnCardInHandBySide、SpawnCardOnBattlefield 之前。"],
+    "use_for": ["发现类效果前过滤保留卡"],
+    "examples": ["partnership：IsCardReserved(self.name, r) 后 GetAllActiveStaticCards(false, r, cards)", "retribution：GetChooseSpawnCards 里同样模式"],
+    "confidence": "low",
+    "evidence": "实现只是一次通知调用，语义只靠名字推断。"
+  },
+  "GetAdjacentCards": {
+    "summary": "取得与某张卡“相邻”的卡：同一位置（同一阵线）里位置序号相差 1 的左右两张。",
+    "params": {
+      "card": "基准卡对象。可以是目标卡（targetCard）、自己（self）、防守方等。无效时返回空数组。",
+      "includeCovertCards": "bool。false=不含未揭示的伏击卡；true=含。",
+      "adjacentCards": "输出，卡对象数组，最多 2 张（左右各一）。"
+    },
+    "returns": "adjacentCards：卡对象数组，不含基准卡自身，最多 2 张；基准卡位于队列边缘时只有 1 张，孤立时为空。",
+    "notes": [
+      "相邻定义：用 FetchCardsByLocation(card.location) 取得同一位置的所有卡，找 locationNumber 等于基准卡 locationNumber-1 和 +1 的卡。所以只在同一位置内相邻，不会跨前线/支援线，也不会跨手牌/场上。",
+      "前线（location 7）是双方共用一条线：前线上的相邻卡可能来自对方，这是“相邻敌方目标”能成立的原因；支援线按阵营分，相邻只有自己这方。",
+      "不过滤单位/总部，位置里本来就没有总部；也不检查生命。",
+      "返回的是卡对象数组，不是编号。常接 DamageCard、PinUnit、SuppressUnit、ChangeDefense。",
+      "基准卡本身需要在场；卡对象无效返回空。"
+    ],
+    "use_for": ["压制 1 个敌方单位和其相邻单位", "对相邻敌方目标造成 1 点伤害", "使相邻单位获得 +N"],
+    "examples": [
+      "d4y_suisei：压制 1 个敌方单位和其相邻单位：GetAdjacentCards(targetCard, false, adj) 后 SuppressUnit",
+      "75mm_field_artillery：本单位攻击时对相邻敌方目标造成 1 点伤害：GetAdjacentCards(defenderCard, false, adj)（OnBeforeAttack）后 DamageCard"
+    ],
+    "confidence": "high",
+    "evidence": "实现完整读到：同位置 locationNumber ±1、隐蔽卡过滤；用例与卡面一致。"
+  },
+  "GetSupportLineLocationBySide": {
+    "summary": "给出某一方支援阵线对应的位置枚举值，用来配合 IsLocationFull、SpawnCardOnBattlefield 等需要 location 参数的函数。",
+    "params": {
+      "side": "哪一方的支援线：1(第一方)→位置 5；2(第二方)→位置 6；其它值不赋值。",
+      "location": "输出，ECardLocationEnum 位置枚举值（5 或 6）。"
+    },
+    "returns": "location：位置枚举（byte），不是卡。",
+    "notes": ["前线固定为 7，是双方共用，没有对应函数。", "常接 IsLocationFull 判断支援线是否满、或接 GetTargetedCard 之前判断目标在哪条线。"],
+    "use_for": ["把单位加入支援阵线直到已满", "判断支援线是否有空位"],
+    "examples": ["hms_hermes：将数个“剑鱼 Mk I”加入支援阵线直到已满：GetSupportLineLocationBySide(self.side, loc) 后 IsLocationFull(loc)", "m8_greyhound：OnOtherCardRevealed 里取己方支援线位置"],
+    "confidence": "high",
+    "evidence": "实现为 side==1→5、side==2→6。"
+  },
+  "GetCardsInSupportLineBySide": {
+    "summary": "取得某一方支援阵线上的卡，卡对象数组。",
+    "params": {
+      "side": "哪一方的支援线。",
+      "unitsOnly": "bool。true=只要单位；false=支援线上所有卡。",
+      "includeCovertCards": "bool。false=排除未揭示的伏击卡；true=包含。",
+      "cards": "输出，卡对象数组。"
+    },
+    "returns": "cards：卡对象数组。",
+    "notes": ["过滤：卡的 side 等于参数、位置等于该方支援线位置、隐蔽卡按参数；不检查防御>0。", "常用于亡计“将 N 个单位加入支援阵线”之前数现有数量，判断是否满。"],
+    "use_for": ["统计支援线单位数", "对支援线所有单位加成"],
+    "examples": ["272nd_guards：亡计：将 1 个 IS-2 加入支援阵线：OnDestroyed 里 GetCardsInSupportLineBySide(self.side, false, true, cards) 判断是否满", "573rd_rifles：亡计：将 2 个步兵第 16 团加入支援阵线：同样模式"],
+    "confidence": "high",
+    "evidence": "实现读到过滤条件（位置通过 CombatHelperFunctions.GetSupportLineBySide）；unitsOnly 的具体位置按名字确认。"
+  },
+  "GetCardsToTheLeft": {
+    "summary": "取得与某卡同一位置、排在它左边（locationNumber 更小）的卡。",
+    "params": {
+      "Card": "基准卡对象，通常 self。",
+      "unitsOnly": "bool。true=只要单位。",
+      "includeCovert": "bool。false=排除未揭示的伏击卡。",
+      "cards": "输出，卡对象数组。"
+    },
+    "returns": "cards：卡对象数组；基准卡 locationNumber=0（最左）时为空。",
+    "notes": ["实现：用基准卡的 side 调 GetCardsOnBoardBySide，再取 location 与基准卡相同且 locationNumber 小于它的卡。因此只看己方同位置的卡，不含对方卡（前线上对方的卡也被 side 筛除）。", "位置按 0~9 枚举 switch 分支，非战场位置不返回。", "使用者很少：战斗机的位置感应（预报/左侧单位）。"],
+    "use_for": ["本单位左侧的单位获得加成/减益", "判断自己是否在最左侧"],
+    "examples": ["raaf_walrus：预报、回合结束时升为老兵：OnBecomingVeteran 里 GetCardsToTheLeft(self, true, false, cards) 后 ChangeAttack/ChangeOperationCost"],
+    "confidence": "medium",
+    "evidence": "实现读到；3 张卡使用。"
+  },
+  "GetAllCardsInFrontline": {
+    "summary": "取得前线（双方共用）上的所有卡，卡对象数组。",
+    "params": {
+      "includeCovertCards": "bool。false=排除未揭示的伏击卡。",
+      "cards": "输出，卡对象数组。"
+    },
+    "returns": "cards：卡对象数组，含双方。",
+    "notes": ["前线位置固定为 7；条件仅为 location==7 且隐蔽卡过滤，不检查 IsUnit 或阵营。", "常接 MakeCardRetreat（使前线所有单位撤退）。"],
+    "use_for": ["使前线所有单位撤退", "前线单位数量判断（前线至多有 N 个单位）"],
+    "examples": ["delaying_tactics：使前线所有单位撤退：GetAllCardsInFrontline(false, cards) 后 MakeCardRetreat", "black_prince：前线至多有 2 个单位；部署：使前线所有单位撤退：同上"],
+    "confidence": "high",
+    "evidence": "实现读到 location==7 的过滤。"
+  },
+  "GetCardsInFrontlineBySide": {
+    "summary": "取得前线上属于某一方的卡，卡对象数组。",
+    "params": {
+      "side": "哪一方：self.side=己方，GetOppositeSide=敌方。",
+      "includeCovertCards": "bool。false=排除未揭示的伏击卡；true=包含（官方 7 次 true，用于数“前线每有 1 个敌方单位”）。",
+      "cards": "输出，卡对象数组。"
+    },
+    "returns": "cards：卡对象数组。",
+    "notes": ["没有 unitsOnly 参数，也不检查防御，因此就是前线位置 7 上 side 相符的所有卡（前线上本来只有单位）。", "常用于计数：Array_Length 再乘以数值。", "常紧接 GetTargetedCard（判断目标是否在前线）。"],
+    "use_for": ["前线每有 1 个敌方单位获得一次 +2+2", "随机对同一阵线 1 个敌方目标造成伤害"],
+    "examples": ["78th_steel_regiment：前线每有 1 个敌方单位获得一次 +2+2：GetCardsInFrontlineBySide(敌方side, true, cards)，数量作为次数", "463rd_battalion：随机对同一阵线 1 个敌方目标造成 1 点伤害：GetCardsInFrontlineBySide(敌方side, false, cards)（OnAfterAttack）"],
+    "confidence": "high",
+    "evidence": "实现读到 side 相等与 location==7 的过滤。"
+  },
+  "Get_X_AndMoreAttackCardsOnBoard": {
+    "summary": "取得某一方场上攻击力不小于 Attack 的单位的编号数组。",
+    "params": {
+      "side": "哪一方，通常 self.side。",
+      "cardsIDs": "输出，Array<Int>，符合条件的卡编号（不是卡对象）。需要对象时再 GetCardFromID。",
+      "Attack": "攻击力阈值，条件是总攻击力 >= Attack（官方都填 4，“攻击力不小于 4”）。",
+      "includeCovert": "bool。false=不检查伏击单位；true 时才会处理隐蔽卡分支（官方都是 false）。"
+    },
+    "returns": "cardsIDs：卡编号数组（Int），不是卡对象。",
+    "notes": ["过滤条件：IsUnit、在场、总防御>0、side 相等、getTotalAttack >= Attack。", "含自身：若调用者自己满足条件也会在数组中；卡面“若有其他…”需自行排除 self.cardID。", "返回的是编号数组，这是这批查询里少见的形式。", "用量只有 7 次，用于基于攻击力的计数/条件。"],
+    "use_for": ["每有 1 个攻击力不小于 4 的友方单位造成伤害", "若有其他攻击力不小于 4 的友方单位则..."],
+    "examples": ["case_blue：每有 1 个攻击力不小于 4 的友方单位，对 1 个敌方目标造成 4 点伤害：GetPlayFromHandDamage 里 Get_X_AndMoreAttackCardsOnBoard(self.side, ids, 4, false)，数量乘伤害", "trento_division：部署：若有其他攻击力不小于 4 的友方单位，消灭 1 个敌方单位：CanPlayFromHand 里判断数组"],
+    "confidence": "high",
+    "evidence": "实现读到 getTotalAttack >= Attack 等过滤；卡面对照。"
+  },
+  "GetUnitTypeCountOnBoard": {
+    "summary": "数一方场上有多少种不同的单位类型（步兵、坦克等，把坦克单独计入）。",
+    "params": {
+      "SideToGet": "哪一方，通常 self.side。",
+      "TypeCount": "输出 Int，不同单位类型的数量（是种类数，不是单位数）。"
+    },
+    "returns": "TypeCount：整数。",
+    "notes": ["实现：GetCardsOnBoardBySide(side, unitsOnly=true, includeCovert=false)，把每张卡的 type 放进集合，坦克额外加入类型 3，返回集合大小。", "不含隐蔽卡。", "只用 3 次，用于“每有一种单位类型”的计数。"],
+    "use_for": ["友方单位每有一种单位类型，使 1 个友方坦克获得一次 +1+1"],
+    "examples": ["combined_arms：友方单位每有一种单位类型，使 1 个友方坦克获得一次 +1+1：GetUnitTypeCountOnBoard(self.side, count) 后 ChangeAttack 次数=count"],
+    "confidence": "high",
+    "evidence": "实现完整读到。"
+  }
+}

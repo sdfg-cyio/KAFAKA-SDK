@@ -1,0 +1,6 @@
+{
+  "turn": 7,
+  "left": {"hq": 5, "kredits": 3, "front": [{"name":"card_unit_2nd_california", "atk":6, "df":4, "op":1}]},
+  "right": {"hq": 6},
+  "expect": {"kind":"attack", "card":"card_unit_2nd_california", "target":null}
+}

@@ -1,0 +1,472 @@
+{
+  "GetTurnNumber": {
+    "summary": "读取当前对局的回合序号（全局回合计数）。",
+    "params": {"turnNumber": "输出：当前回合数。是否每方各算一回合（还是双方共用一个计数）未确认，GotchaTriggered 用它写入 enterPlayOnTurn，说明与 enterPlayOnTurn 同一口径"},
+    "returns": "turnNumber：Int，当前回合数。",
+    "notes": ["常和 JSON_SetInt 配合，把『某事发生在第几回合』存进卡里，之后再比较实现『本回合只一次/N 回合后』。", "战役卡（CampaignOnEndOfGame）里大量用来给星级和提示判断回合数。"],
+    "use_for": ["第 N 回合后生效", "记录部署回合，N 回合后触发", "战役按回合数给星"],
+    "examples": ["6th_infantry_brigade：部署：本回合行动花费为 0。OnLeaveBoardOrOwner 里 GetTurnNumber(L:turnNumber) 取回合号做比较"],
+    "confidence": "medium",
+    "evidence": "原语.md 签名与用量；GotchaTriggered 实现中把结果写入 enterPlayOnTurn；回合计数口径未直接验证。"
+  },
+  "GetDestroyedCardsCountBySide": {
+    "summary": "读取某一方本局已被消灭的卡牌数量。",
+    "params": {"sideToGet": "要统计的阵营；可填 self.side，也可填 GetOppositeSide 得到的敌方", "count": "输出：该方已被消灭的卡数"},
+    "returns": "count：Int。统计范围是否含总部、是否只含本局未重置部分未确认。",
+    "notes": ["91 次用量全部在地点（战役/任务）卡上，主要用于战役胜负和星级判断，后接 GiveStarForCampaign、UpdateCampaignStarStatus、EndMatch。", "普通卡很少使用，需要『本局被消灭的数量』时优先考虑 GetDestroyedCardsIDsThisBattle 取数组再数长度。"],
+    "use_for": ["战役：敌方损失 N 个单位给星", "战役：我方损失超过 N 个则失败"],
+    "examples": ["（地点卡，多张战役卡）GetDestroyedCardsCountBySide(敌方 side, count) 后接 GiveStarForCampaign"],
+    "confidence": "medium",
+    "evidence": "原语.md 用量与后接原语统计；未读实现。"
+  },
+  "DoesSideControlTheFrontline": {
+    "summary": "判断某一方当前是否控制前线（拥有前线所有权）。",
+    "params": {"side": "要判断的阵营；通常填 self.side，也可填敌方", "doesHe": "输出：该方控制前线为 true"},
+    "returns": "doesHe：Bool。前线无人控制（中立）时两方都应返回 false，未确认。",
+    "notes": ["常见于 CanPlayFromHand 做『只能在控制前线时打出』，以及 OnFrontlineOwnershipChange 钩子内核对新状态。"],
+    "use_for": ["若你控制前线，则…", "只有控制前线时才能打出", "夺取前线时触发的效果"],
+    "examples": ["（多张指令与地点卡）DoesSideControlTheFrontline(self.side, L:doesHe) 后接分支决定是否加成"],
+    "confidence": "medium",
+    "evidence": "原语.md 用量（出现在 OnPlayedFromHand、OnFrontlineOwnershipChange、CanPlayFromHand）；未读实现。"
+  },
+  "RandomIntFromRangeWithStream": {
+    "summary": "用对局的随机流在 [minimum, maximum] 内取一个随机整数。",
+    "params": {"minimum": "下限整数", "maximum": "上限整数；是否含上限按卡例判断为含（0,1 当抛硬币用）", "randomResult": "输出：随机结果"},
+    "returns": "randomResult：Int。",
+    "notes": ["『WithStream』指使用对局共享的随机流，使双方客户端结果一致，做随机效果应用它而不是本地随机。", "0,1 的结果可用 Conv_IntToBool 转成布尔，当作抛硬币。"],
+    "use_for": ["随机二选一的效果", "50% 概率触发", "随机选第 N 个目标"],
+    "examples": ["claim_the_skies 夺取制空：随机选攻击力最高的空军，RandomIntFromRangeWithStream(0, 1, r) 再转成 bool 做分支"],
+    "confidence": "medium",
+    "evidence": "官卡 claim_the_skies 反汇编；是否含上限由 0,1 用法推断。"
+  },
+  "GetCardsPlayedFromHandThisTurn": {
+    "summary": "取本回合内从手牌打出的卡的 ID 列表。",
+    "params": {"CardIDsPlayedThisTurn": "输出：本回合从手牌打出的卡 ID 数组"},
+    "returns": "Int 数组。是否只算当前回合、双方是否都算未确认。",
+    "notes": ["只含『从手牌打出』，不含被生成、召唤到场上的卡；与 GetCardsPlayedThisTurn 区别在于后者返回 Card 对象数组，口径可能更宽。", "返回的是 ID，要查卡面信息需用 GetCardFromID 转成 Card。"],
+    "use_for": ["本回合每打出一张牌就…", "本回合打出过 N 张牌则…"],
+    "examples": ["（未逐卡核对）可与数组长度比较实现『本回合第 N 张牌』"],
+    "confidence": "low",
+    "evidence": "只靠签名与名字，未读实现和卡例。"
+  },
+  "GetCardsPlayedThisTurn": {
+    "summary": "取本回合已打出的卡对象列表。",
+    "params": {"cards": "输出：本回合打出的 Card 数组"},
+    "returns": "Card 数组。范围（含不含非手牌来源、双方）未确认。",
+    "notes": ["与 GetCardsPlayedFromHandThisTurn 的差别：这里是 Card 对象，那边是 ID。"],
+    "use_for": ["本回合打出过指令/某国家的牌则…"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "low",
+    "evidence": "只靠签名与名字。"
+  },
+  "GetDestroyedCardsIDsThisBattle": {
+    "summary": "取本局至今被消灭的所有卡的 ID 列表。",
+    "params": {"destroyedCardsIDs": "输出：本局被消灭的卡 ID 数组（双方是否合并未确认）"},
+    "returns": "Int 数组。",
+    "notes": ["与 GetDestroyedCardsIDsByTurn 相比是全局累计，不分回合。", "适合做『复活被消灭的单位』、『统计墓地』类效果；需再用 GetCardFromID 取卡信息。"],
+    "use_for": ["从被消灭的单位中选一个复活/复制", "本局每有一个单位被消灭则…"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "low",
+    "evidence": "只靠签名与名字。"
+  },
+  "GetCardsPlayedFromHandLastTurn": {
+    "summary": "取上一回合从手牌打出的卡 ID 列表。",
+    "params": {"CardIDsPlayedLastTurn": "输出：上一回合从手牌打出的卡 ID 数组；『上一回合』指上一个回合还是自己的上一回合未确认"},
+    "returns": "Int 数组。",
+    "notes": ["可用于『复制对手上回合打出的牌』类效果，需验证口径。"],
+    "use_for": ["复制敌方上回合打出的牌", "上回合打出过指令则…"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "low",
+    "evidence": "只靠签名与名字。"
+  },
+  "GetHQ_DamagedAmountThisTurnBySide": {
+    "summary": "取某一方总部本回合累计受到的伤害量。",
+    "params": {"sideToGet": "要查询的阵营", "damagedAmount": "输出：本回合该方总部累计受到的伤害"},
+    "returns": "damagedAmount：Int。",
+    "notes": ["按回合累计，回合切换时是否清零应以引擎为准，未确认。"],
+    "use_for": ["本回合总部受到伤害则…", "按总部本回合受伤量恢复防御"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "low",
+    "evidence": "只靠签名与名字。"
+  },
+  "GetStartingSide": {
+    "summary": "取本局先手的一方。",
+    "params": {"side": "输出：先手阵营"},
+    "returns": "side：Side。",
+    "notes": ["先手方通常拥有较少起手资源，卡可借此判断是否给后手补偿。"],
+    "use_for": ["后手方获得额外效果", "判断自己是不是先手"],
+    "examples": ["（战役任务地点卡中出现，未逐卡核对）"],
+    "confidence": "low",
+    "evidence": "只靠签名与名字。"
+  },
+  "GetPlayingSide": {
+    "summary": "取当前正在行动（回合持有者）的阵营。",
+    "params": {"OutPlayingSide": "输出：当前回合的行动方"},
+    "returns": "Side。",
+    "notes": ["某些卡在初始化时用它把 self.side 设置为当前行动方（self.side = GetPlayingSide 的结果），用于由系统生成、没有真正主人的卡。", "与 GetClientSide 不同：Client 是本机玩家，Playing 是当前轮到谁。"],
+    "use_for": ["仅在自己回合触发的判断", "给当前行动方发牌"],
+    "examples": ["brawl_test1：GetPlayingSide(side) 后 self.side = side"],
+    "confidence": "medium",
+    "evidence": "官卡 brawl_test1 中的写法；名字。"
+  },
+  "GetHQDefenseAtStartOfTurn": {
+    "summary": "取某一方总部在回合开始时的防御力快照。",
+    "params": {"side": "要查询的阵营；常填 self.side", "HQDefenseAtStartOfTurn": "输出：该方总部在本回合开始时记录的防御值"},
+    "returns": "Int。",
+    "notes": ["和当前总防比较可知本回合总部受损或增益；旭川联队用它在回合结束时把总部防御恢复到回合开始的水平。"],
+    "use_for": ["回合结束时把总部防御设回回合开始数值", "本回合总部损失防御则…"],
+    "examples": ["unit_asahikawa_regiment 旭川联队：友方回合结束时，将友方总部防御力设为回合开始时的数值：GetHQDefenseAtStartOfTurn(self.side, v) 与 getTotalDefense 比较后用 ChangeDefense 设为 v"],
+    "confidence": "high",
+    "evidence": "官卡 asahikawa_regiment 反汇编与卡面一致。"
+  },
+  "GetDestroyedCardsIDsByTurn": {
+    "summary": "取指定回合内被消灭的卡 ID 列表。",
+    "params": {"turnID": "回合序号，与 GetTurnNumber 同口径（推断）", "destroyedCardsIDs": "输出：该回合被消灭的卡 ID 数组"},
+    "returns": "Int 数组。",
+    "notes": ["可传 GetTurnNumber-1 查上回合被消灭的卡；传入未发生的回合预期返回空，未确认。"],
+    "use_for": ["复活上回合被消灭的单位", "上回合有单位被消灭则…"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "low",
+    "evidence": "只靠签名与名字。"
+  },
+  "GetClientSide": {
+    "summary": "取运行本客户端的玩家所在阵营（我是哪一方）。",
+    "params": {"OutClientSide": "输出：本机玩家的阵营"},
+    "returns": "Side。",
+    "notes": ["同一张卡在两端的返回值不同，所以只能用于界面表现（如 ShowNotification 只对本机玩家显示），不能用它作游戏逻辑判断，否则两端结算不一致。"],
+    "use_for": ["仅对自己显示提示"],
+    "examples": ["ShowNotification 内部：比较 sideToShow 与 GetClientSide，相等才弹出提示"],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions.ShowNotification 实现。"
+  },
+  "GetAllCardsPlayedThisBattle": {
+    "summary": "取本局至今所有已打出的卡 ID 列表。",
+    "params": {"playedCardsIDs": "输出：本局打出过的卡 ID 数组（双方是否合并、是否含非手牌来源未确认）"},
+    "returns": "Int 数组。",
+    "notes": ["全局累计，数组可能很长，注意循环开销。"],
+    "use_for": ["本局打出过某张卡则…", "统计本局打出的指令数"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "low",
+    "evidence": "只靠签名与名字。"
+  },
+  "GetMainNationForSide": {
+    "summary": "取某一方的主国家（卡组的主国）。",
+    "params": {"side": "要查询的阵营", "mainNation": "输出：EFactionEnum 国家枚举值，具体值见 枚举常量.md"},
+    "returns": "mainNation：国家枚举。",
+    "notes": ["与 GetAllyNationForSide 配合区分主国和盟国。"],
+    "use_for": ["按己方国籍给不同效果", "判断对手是否某国"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "medium",
+    "evidence": "签名类型 Enum<EFactionEnum> 与名字。"
+  },
+  "GetUnitDestroyedThisTurn": {
+    "summary": "返回本回合是否有单位被消灭过。",
+    "params": {"UnitDestroyed": "输出：本回合有单位被消灭为 true；是否限定某一方未确认"},
+    "returns": "Bool。",
+    "notes": ["无阵营参数，应是全局判断，未确认是否包含总部或任一方。"],
+    "use_for": ["本回合有单位被消灭则…", "条件指令：本回合有单位阵亡才能打出"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "low",
+    "evidence": "只靠签名与名字。"
+  },
+  "GetAllyNationForSide": {
+    "summary": "取某一方的盟国（卡组的第二国家）。",
+    "params": {"side": "要查询的阵营", "allyNation": "输出：EFactionEnum 盟国枚举值"},
+    "returns": "allyNation：国家枚举；无盟国时的返回值未确认。",
+    "notes": ["与 GetMainNationForSide 配合使用。"],
+    "use_for": ["按盟国给不同效果"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "medium",
+    "evidence": "签名类型与名字。"
+  },
+  "PersistCustomFields": {
+    "summary": "把卡上改动过的自定义字段（customJson、customName 等）同步到引擎和对端，并可刷新效果栏。",
+    "params": {"cardID": "要持久化的卡 ID；通常填 self.cardID，倒计时那样改别的卡时填那张卡的 ID", "refreshEffectBar": "true 则刷新该卡的效果栏显示（倒计时数字等在此刷新）；false 只同步数据不刷新显示"},
+    "returns": "",
+    "notes": ["实现仅在 IsActionProcess（正在执行动作的那一端）为真时，通过 NotifyPersistCustomFields 把 customName1/customName2 等字段发给通知器；其余端不执行。", "凡是 JSON_Set*/JSON_Clear/JSON_AddTo*/JSON_RemoveFrom* 改了值，并且希望值保存、对端和之后回合可见、重存档还在，都应在末尾调用一次 PersistCustomFields。官卡惯用法就是 JSON_Set 之后紧跟 PersistCustomFields(self.cardID, false)。", "JSON_Get* 只读，不需要调用。", "SetCountdown、DecrementCountdown 内部已自动调用 PersistCustomFields(cardID, true)，不必再调。", "同一次修改多个字段只需在最后调用一次。"],
+    "use_for": ["任何一次性触发标记（hasTriggered、didForecast）写入后保存", "计数器、记录的卡 ID 写入后保存"],
+    "examples": ["the_holy_boys：一回合一次，使用中立牌后加成。JSON_GetBool/JSON_Clear 'hasTriggered' 后 PersistCustomFields(self.cardID, false)", "kawanishi_h8k：Forecast 后 JSON_SetBool(self,'didForecast',true) 再 PersistCustomFields(self.cardID,false)"],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions.PersistCustomFields、SetCountdown、DecrementCountdown 实现；惯用法.md 的 JSON 一节；多张官卡。"
+  },
+  "JSON_Clear": {
+    "summary": "删除卡上 customJson 中名为 variableName 的字段。",
+    "params": {"card": "字段所在的卡；通常填 self，也可填其他卡对象（状态存在被填入的那张卡上）", "variableName": "字段名字符串，区分大小写，须与 Set/Get 的字符串完全一致", "found": "输出：字段原本存在为 true，不存在为 false"},
+    "returns": "found：Bool，是否删除了现有字段。",
+    "notes": ["常用作『一次性消费标记』：JSON_GetBool 取到 found 才继续，随即 JSON_Clear 并 PersistCustomFields。", "必须再调 PersistCustomFields 才会同步。"],
+    "use_for": ["每回合重置一次的触发标记", "清除已用完的记录"],
+    "examples": ["the_holy_boys：JSON_Clear(self,'hasTriggered',found) 然后 PersistCustomFields(self.cardID,false)", "event_dark_deeds：JSON_Clear(self,'burncard',found)"],
+    "confidence": "high",
+    "evidence": "实现用 JsonHasField/JsonRemoveField 操作 card.customJson；官卡用例。"
+  },
+  "JSON_GetInt": {
+    "summary": "读取卡上 customJson 中的整数字段。",
+    "params": {"card": "字段所在的卡；通常 self", "variableName": "字段名", "value": "输出：字段值；没找到时为 0", "found": "输出：字段存在且为整数类型为 true，否则 false"},
+    "returns": "value 与 found。",
+    "notes": ["先查 found，不要直接用 value：没设置过也会得到 0，和真值 0 无法区分。", "类型检查严格（JsonHasTypedField 的 Number 类型），字段若被写成其它类型会读不到。"],
+    "use_for": ["读取已存的计数、倒计时、记录的卡 ID"],
+    "examples": ["event_dark_deeds：JSON_GetInt(self,'burncard',v,found) 读出之前存的要弃掉手牌的 ID，found 为假则 pop_flow_if_not 终止"],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions.JSON_GetInt 实现；官卡用例。"
+  },
+  "JSON_GetBool": {
+    "summary": "读取卡上 customJson 中的布尔字段。",
+    "params": {"card": "字段所在的卡；通常 self", "variableName": "字段名", "value": "输出：字段值，未找到为 false", "found": "输出：字段存在且为布尔类型为 true"},
+    "returns": "value 与 found。",
+    "notes": ["当字段只作为存在性标记时只看 found 即可，不必看 value（惯用法：found 假则终止）。"],
+    "use_for": ["判断是否已触发过", "判断某状态是否开启"],
+    "examples": ["the_holy_boys：JSON_GetBool(self,'hasTriggered',v,found) 后 pop_flow_if_not(found)", "event_dark_deeds：'burnNow'"],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions.JSON_GetBool 实现。"
+  },
+  "JSON_SetInt": {
+    "summary": "向卡上的 customJson 写入整数字段（已存在则覆盖）。",
+    "params": {"card": "写入的卡；通常 self。状态存在这张卡对象上，可以写到别的卡上（SetCountdown 就是写到 cardID 对应卡上）", "variableName": "字段名", "value": "要存的整数", "found": "输出：写入结果，实现里恒为 true，无实际含义"},
+    "returns": "found（无用）。",
+    "notes": ["只改内存里的 customJson，之后要调用 PersistCustomFields 才同步和保存。", "状态随卡走：卡离开战场/手牌到另一位置后是否保留未确认。"],
+    "use_for": ["记录计数、目标卡 ID、部署回合"],
+    "examples": ["SetCountdown 内部：JSON_SetInt(card,'countdown_timer',value,found)"],
+    "confidence": "high",
+    "evidence": "JSON_SetBool/SetInt 实现用 JsonMakeField 覆盖；SetCountdown 实现。"
+  },
+  "JSON_SetBool": {
+    "summary": "向卡上的 customJson 写入布尔字段。",
+    "params": {"card": "写入的卡；通常 self", "variableName": "字段名", "value": "要存的布尔值", "found": "输出：恒为 true，无实际含义"},
+    "returns": "found（无用）。",
+    "notes": ["需随后调用 PersistCustomFields(self.cardID,false) 才持久。", "用 SetBool(true) + 回合开始 JSON_Clear 的方式实现『一回合一次』。"],
+    "use_for": ["一回合一次的标记", "已预报、已触发等状态"],
+    "examples": ["kawanishi_h8k：Forecast 后 JSON_SetBool(self,'didForecast',true) 并 PersistCustomFields"],
+    "confidence": "high",
+    "evidence": "实现与官卡一致。"
+  },
+  "JSON_GetIntArray": {
+    "summary": "读取卡上 customJson 中的整数数组字段。",
+    "params": {"card": "字段所在的卡", "variableName": "字段名", "values": "输出：整数数组，没找到为空数组", "found": "输出：字段存在且为数组类型为 true"},
+    "returns": "values 与 found。",
+    "notes": ["返回的是副本，修改它不会改卡上数据，要改需 SetIntArray/AddToIntArray/RemoveFromIntArray。", "数组中元素按整数转换，非整数元素行为未确认。"],
+    "use_for": ["保存多个目标卡 ID，如受保护的单位、已被压制的卡"],
+    "examples": ["（使用 suppressionException 数组的卡）JSON_AddToIntArray(self,'suppressionException',drawnCard,found) 记录例外，之后用 GetIntArray 查询"],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions.JSON_GetIntArray 实现。"
+  },
+  "JSON_AddToIntArray": {
+    "summary": "向卡上的整数数组字段追加一个整数。",
+    "params": {"card": "数组所在的卡", "variableName": "字段名", "value": "要追加的整数（通常是卡 ID）", "found": "输出：是否成功（字段不存在时是否自动新建未确认，疑为 false 表示新建）"},
+    "returns": "found。",
+    "notes": ["追加后需 PersistCustomFields。", "不去重，重复追加会出现重复元素。"],
+    "use_for": ["记录抽到的卡、记录已处理的单位"],
+    "examples": ["惯用法.md：JSON_AddToIntArray(self,'suppressionException',self.drawnCard,found)"],
+    "confidence": "medium",
+    "evidence": "惯用法.md 用例；未读实现。"
+  },
+  "JSON_SetString": {
+    "summary": "向卡上的 customJson 写入字符串字段。",
+    "params": {"card": "写入的卡", "variableName": "字段名", "value": "要存的字符串", "found": "输出：写入结果标志（SetBool 的实现恒为 true，此处推断相同）"},
+    "returns": "found。",
+    "notes": ["需随后 PersistCustomFields。", "常用来存卡内部名，方便之后 SpawnCard 或比较。"],
+    "use_for": ["记录选择的卡名、模式名"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "medium",
+    "evidence": "与 SetBool 对称；未读实现。"
+  },
+  "JSON_GetString": {
+    "summary": "读取卡上 customJson 中的字符串字段。",
+    "params": {"card": "字段所在的卡", "variableName": "字段名", "value": "输出：字符串，没找到为空", "found": "输出：字段存在且类型为字符串为 true"},
+    "returns": "value 与 found。",
+    "notes": ["先看 found 再用 value。"],
+    "use_for": ["读取先前存的卡名或模式"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "medium",
+    "evidence": "与 GetInt/GetBool 对称。"
+  },
+  "JSON_RemoveFromIntArray": {
+    "summary": "从卡上的整数数组字段删除指定整数。",
+    "params": {"card": "数组所在的卡", "variableName": "字段名", "value": "要删除的整数；重复元素是否全删未确认", "found": "输出：是否找到并删除"},
+    "returns": "found。",
+    "notes": ["需随后 PersistCustomFields。"],
+    "use_for": ["某单位离场后把它从记录列表中移除"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "medium",
+    "evidence": "名字与对称原语；未读实现细节。"
+  },
+  "JSON_SetIntArray": {
+    "summary": "用传入数组整体覆盖卡上的整数数组字段。",
+    "params": {"card": "写入的卡", "variableName": "字段名", "values": "要写入的整数数组（虽然签名标为输出，实际是传入：实现读取该数组并转成 JSON 数组）", "found": "输出：实现里最后路径写 false，不可靠，别依赖"},
+    "returns": "found（不可靠）。",
+    "notes": ["整体覆盖，不是追加。需随后 PersistCustomFields。", "values 前的 ▶ 是反汇编的引用传递标记，不代表它是输出。"],
+    "use_for": ["整体重写记录列表", "初始化数组"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "medium",
+    "evidence": "BP_CardFunctions.JSON_SetIntArray 实现读取 values 逐个 JsonMakeInt。"
+  },
+  "SetCountdown": {
+    "summary": "给指定卡设置倒计时数值（存在该卡 customJson 的 countdown_timer 字段）。",
+    "params": {"cardID": "承载倒计时的卡 ID，通常是 self.cardID（卡自己持有计时）", "value": "倒计时初值，例如 1、2、3，表示还需几次 DecrementCountdown 到点", "qqq": "输出：恒为 false，无意义"},
+    "returns": "qqq，无意义。",
+    "notes": ["实现：JSON_SetInt(card,'countdown_timer',value) 再 PersistCustomFields(cardID,true)，效果栏会刷新，可能因此在卡面显示倒计时数字（显示方式依卡面蓝图而定，未确认）。", "SetCountdown 本身不会自动递减，也不会自动触发任何事；要靠卡在 OnStartOfTurn/OnEndOfTurn 里调用 DecrementCountdown。", "重新设置会覆盖原值。"],
+    "use_for": ["N 回合后触发的延迟效果", "持续 N 回合的状态"],
+    "examples": ["event_gunboat_hit 炮艇命中：对敌方支援线单位造成伤害并将一张牌加入…，用 SetCountdown(self.cardID,1,qqq)，回合结束时 DecrementCountdown(self.cardID,…)"],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions.SetCountdown 实现；官卡 gunboat_hit。"
+  },
+  "DecrementCountdown": {
+    "summary": "把指定卡的倒计时减 1，并告知是否已到 0。",
+    "params": {"cardID": "持有倒计时的卡 ID；通常 self.cardID，也可填存在 JSON 里记录的另一张卡的 ID（dark_deeds 就这样用）", "countdownFinished": "输出：减 1 后数值 ≤ 0 为 true", "countdownFound": "输出：该卡存在 countdown_timer 字段为 true；没有则 false"},
+    "returns": "countdownFinished 和 countdownFound。",
+    "notes": ["实现：读 countdown_timer，找到就减 1 写回并 PersistCustomFields(cardID,true)；返回的是减后是否 ≤0。找不到字段两个输出都为 false。", "到 0 后引擎并不自动触发任何事，也不会删除字段。由调用的卡自己根据 countdownFinished 执行效果，通常还应 JSON_Clear 'countdown_timer' 避免继续递减出现负数。", "谁在什么时候递减由卡决定，常放在 OnStartOfTurn 或 OnEndOfTurn；如果双方回合都触发，需要先用 IsSideActive/self.side 判断，免得一回合减两次。"],
+    "use_for": ["延迟 N 回合后生效", "效果持续 N 回合后结束"],
+    "examples": ["event_gunboat_hit：回合结束时 DecrementCountdown(self.cardID,fin,found)，fin 为真则执行延迟效果", "event_dark_deeds：JSON_GetInt 取 'burncard' 卡 ID 并以它作 cardID 调用 DecrementCountdown，到点再弃牌"],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions.DecrementCountdown 实现；官卡 gunboat_hit、dark_deeds。"
+  },
+  "IncrementObjectiveCounter": {
+    "summary": "战役目标计数器加 1（战役 UI 的目标进度）。",
+    "params": {},
+    "returns": "",
+    "notes": ["签名里无参数，反汇编显示只是进入 ExecuteUbergraph 某入口，未确认计数的是哪个目标。", "战役专用，普通对局调用可能无效或崩溃（风险），未确认。"],
+    "use_for": ["战役：每消灭一个目标单位，进度 +1"],
+    "examples": ["（战役地点卡，如 GetDestroyedCardsCountBySide 后接 IncrementObjectiveCounter，共 4 次）"],
+    "confidence": "low",
+    "evidence": "BP_CardFunctions 中只是调用 ExecuteUbergraph(368)；未读该段。"
+  },
+  "SetObjectiveCounter": {
+    "summary": "设置战役目标计数器的值（战役 UI）。",
+    "params": {},
+    "returns": "",
+    "notes": ["签名无参数，但官卡中写成 SetObjectiveCounter(0)，说明反汇编解析漏了参数：实际有一个整数参数（目标数值）。", "战役专用，普通对局风险同上。"],
+    "use_for": ["战役：重置目标进度为 0"],
+    "examples": ["location_british_scen2：SetObjectiveCounter(0)"],
+    "confidence": "low",
+    "evidence": "官卡 location_british_scen2 的调用写法；实现未读。"
+  },
+  "ShowCampaignMessage": {
+    "summary": "在战役模式显示一条剧情/提示文字。",
+    "params": {"message": "要显示的文本（Text），一般在卡里以 Temp_text 变量给出", "showOnce": "true 则同一条消息只显示一次", "showMulliganWhenFinished": "true 则消息关闭后再显示换牌界面（开局第一条消息用）", "delay": "显示前延迟秒数；官卡里都用 0.0", "startOfGamea": "是否为开局消息（名字尾部多了 a，可能是 startOfGame 的笔误）；官卡里多为 false"},
+    "returns": "",
+    "notes": ["风险：战役文字函数在普通对局可能崩溃（已知）。实现是 ExecuteUbergraph 路径，未在普通模式做过判断，普通对局里使用要先真机验证，没有把握就不用。", "需要提示时普通对局优先用 ShowNotification（它内部只在本机阵营匹配时弹出，是普通 UI 的大提示）。", "message 是 Text 类型，普通字符串需要先转 Text 或用 AppendText 拼接。"],
+    "use_for": ["战役剧情对话提示"],
+    "examples": ["location_british_scen2：ShowCampaignMessage(text,true,true,0.0,false) 开局显示并随后换牌；之后的 ShowCampaignMessage(text,true,false,0.0,false) 为中途提示"],
+    "confidence": "medium",
+    "evidence": "官卡 location_british_scen2 参数写法；实现只见入口；崩溃风险来自已知说明，而非独立验证。"
+  },
+  "UpdateCampaignStarStatus": {
+    "summary": "更新战役星级目标的显示状态（进行中/达成/失败）与说明文字。",
+    "params": {"star": "星的序号（第几颗星）", "message": "该星目标的说明文字（Text）", "starStatus": "ECampaignStarStatus 枚举，表示该星当前状态，具体值见 枚举常量.md"},
+    "returns": "",
+    "notes": ["战役专用，普通对局风险同 ShowCampaignMessage，未确认是否崩溃。", "常在 GetDestroyedCardsCountBySide 等判断之后调用。"],
+    "use_for": ["战役星级任务进度显示"],
+    "examples": ["（战役地点卡：GetDestroyedCardsCountBySide 之后接 UpdateCampaignStarStatus，共 23 次）"],
+    "confidence": "medium",
+    "evidence": "实现仅 ExecuteUbergraph 入口；用量统计推断。"
+  },
+  "GiveStarForCampaign": {
+    "summary": "给战役通关星级加一颗星（授予第 number 颗星）。",
+    "params": {"number": "星的序号"},
+    "returns": "",
+    "notes": ["战役专用，普通对局无意义，调用风险未确认。", "在 CampaignOnEndOfGame 钩子里根据条件调用。"],
+    "use_for": ["战役：满足条件获得一颗星"],
+    "examples": ["（战役地点卡：GetTurnNumber 或 GetDestroyedCardsCountBySide 判断后 GiveStarForCampaign）"],
+    "confidence": "medium",
+    "evidence": "名字，用量及前后原语统计；实现未读。"
+  },
+  "ShowNotification": {
+    "summary": "给指定一方玩家弹出大号提示文字。",
+    "params": {"sideToShow": "要显示给哪一方；只有该方等于本机阵营（GetClientSide）才会弹出，另一方无任何显示", "text": "提示文本（Text）"},
+    "returns": "",
+    "notes": ["实现：GetClientSide 与 sideToShow 比较，相等则 NotifyBigNotify(text)。可以安全用于普通对局（官卡 agency_africa 在普通卡里用）。", "纯表现，不影响逻辑。"],
+    "use_for": ["提示玩家效果发动", "显示随机结果或情报"],
+    "examples": ["event_agency_africa 非洲情报局：ShowNotification(self.side, 文本)"],
+    "confidence": "high",
+    "evidence": "实现和普通卡用例。"
+  },
+  "GotchaTriggered": {
+    "summary": "触发一张反制卡（『抓到你了』）：把该卡从隐藏状态翻到场上并执行其触发效果。",
+    "params": {"card": "被触发的反制卡对象", "instigatorID": "引发者卡 ID，通常 self.cardID", "stopFurtherCardActions": "true 则触发后阻止原本正在进行的动作（如被反制的出牌）继续", "skipDiscardingOrder": "true 则不走弃置/弃牌流程（具体含义未确认）", "qqq": "输出：无意义"},
+    "returns": "qqq。",
+    "notes": ["实现中把 card.gotchaActivated 置 0，设置 enterPlayOnTurn 为当前回合，并改变 location，之后做触发。", "仅反制类卡牌使用，参数 byte 语义主要由名字推断。"],
+    "use_for": ["反制：敌方打出某类牌时触发并取消"],
+    "examples": ["（反制类官卡，未逐卡核对）"],
+    "confidence": "low",
+    "evidence": "只读到实现开头几行；参数含义靠名字。"
+  },
+  "AddToBattleLog": {
+    "summary": "向战报（对局记录栏）添加一条该卡的记录并可播放动画。",
+    "params": {"cardID": "要记入战报的卡 ID", "instigatorID": "引发者卡 ID，通常与 cardID 同为 self.cardID", "cardHidden": "true 则战报里隐藏卡面（不暴露是什么牌），false 则公开", "showAnimation": "true 则播放加入战报的动画"},
+    "returns": "",
+    "notes": ["实现：仅在 IsActionProcess 为真时通知 NotifyAddToBattlelog，所以只在执行动作那一端生效。", "纯表现，不影响逻辑。"],
+    "use_for": ["让生成/触发的效果在战报里留痕", "反制触发后公开卡面"],
+    "examples": ["brawl_test1：AddToBattleLog(self.cardID,self.cardID,false,true)"],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions.AddToBattleLog 实现；官卡用例。"
+  },
+  "AddNumberToText": {
+    "summary": "把数字文本按颜色包上富文本标签，用于卡面效果文字中的动态数值。",
+    "params": {"cardID": "相关卡 ID（推测用于取卡的数值，或仅保留）", "numberText": "数字的 Text；实现用它替换到格式串 {1}，并把结果写回", "color": "EStatsTextColor 枚举：实现里按值选择：0 保持原文本，1 绿色（<green>），2 红色（<red>），其余值见实现", "qqq": "输出：Int，无意义"},
+    "returns": "numberText：被着色后的文本；qqq 无意义。",
+    "notes": ["实现用 Format('<red>{1}</>') 和 '<green>{1}</>' 等；numberText 为空时有分支。", "多用于自定义卡面文字（如自定义变量显示），与 AppendText 配合拼接。"],
+    "use_for": ["卡面文字里动态显示计数、倒计时数字并上色"],
+    "examples": ["（未逐卡核对，实现已读：color 0/1/2 对应 原文/绿/红）"],
+    "confidence": "medium",
+    "evidence": "BP_CardFunctions.AddNumberToText 前半段实现；color 取值映射由 switch 推断。"
+  },
+  "ShowTutorialMessage": {
+    "summary": "显示教学提示气泡（教程关卡用）。",
+    "params": {"message": "提示文本（Text）", "abilityString": "要高亮的能力名/关键词字符串（Str）", "cardID": "提示指向的卡 ID", "delay": "显示延迟秒数（Float）", "qqq": "输出：无意义"},
+    "returns": "qqq。",
+    "notes": ["实现：把 delay 转成单精度后调用 NotifyShowTutorialMessage。教程专用，普通对局风险与战役文字函数同，应避免。", "只有教程关卡卡（berlin_unlock*_tut）使用。"],
+    "use_for": ["教程关卡的操作引导"],
+    "examples": ["card_location_berlin_unlock3_tut 与 unlock4_tut：教程地点卡"],
+    "confidence": "medium",
+    "evidence": "实现与卡名；只在教程卡出现。"
+  },
+  "AppendText": {
+    "summary": "把两个 Text 拼接成一个 Text。",
+    "params": {"firstText": "前半段文本（传引用）", "secondText": "后半段文本（传引用）", "text": "输出：拼接结果"},
+    "returns": "text：firstText 后接 secondText。",
+    "notes": ["与 AddNumberToText 搭配拼出带数字的提示后交给 ShowNotification 显示。", "只读到名字，未读实现，拼接是否带分隔未确认。"],
+    "use_for": ["组合提示文字"],
+    "examples": ["（未逐卡核对）"],
+    "confidence": "medium",
+    "evidence": "名字和签名。"
+  },
+  "WhichStrategy": {
+    "summary": "读取当前战役所采用的策略分支。",
+    "params": {"Branches": "输出：EnumCampaignStrategy 枚举，表示当前战役策略"},
+    "returns": "Branches：策略枚举。",
+    "notes": ["实现：直接返回通知器的 GetCampaignStrategy。仅战役使用，普通对局值未确认。", "IsUsingStrategy 是它的等值比较版本。"],
+    "use_for": ["战役：按玩家所选策略给不同的卡或奖励"],
+    "examples": ["（战役卡，未逐卡核对）"],
+    "confidence": "medium",
+    "evidence": "BP_CardFunctions.WhichStrategy 实现。"
+  },
+  "EndMatch": {
+    "summary": "立即把比赛判定结束，指定赢家（战役条件胜负）。",
+    "params": {"winnerSide": "获胜的一方；填 self.side 即让自己赢，填敌方则自己输", "delay": "延迟秒数后才结算；官卡用 2.0"},
+    "returns": "",
+    "notes": ["实现：NotifyCampaignEndMatch(winnerSide,'Campaign Condition')，原因字符串固定为战役条件。主要用在战役，普通对局可用来实现直接获胜效果，但可能依赖战役系统，是否会走正常结算画面未确认。", "此函数本身没有 IsActionProcess 判断，两端是否都执行未确认。"],
+    "use_for": ["达成条件立即获胜（战役）", "总部被占领即失败"],
+    "examples": ["location_british_scen2：EndMatch(self.side, 2.0)，达成目标后 2 秒结算"],
+    "confidence": "medium",
+    "evidence": "实现 NotifyCampaignEndMatch；官卡 location_british_scen2 用例。"
+  },
+  "ForceEndTurn": {
+    "summary": "强制结束当前回合。",
+    "params": {},
+    "returns": "",
+    "notes": ["无参数，实现是 ExecuteUbergraph 的一个入口。", "普通卡可用：万岁冲锋在消灭单位后调用，卡面为『结束回合』。", "应放在效果最后执行，之后的原语不一定执行。"],
+    "use_for": ["结束回合的效果"],
+    "examples": ["event_banzai_charge 万岁冲锋：消灭所有攻击力不大于 4 的单位，结束回合。末尾 ForceEndTurn()"],
+    "confidence": "high",
+    "evidence": "官卡 banzai_charge 的反汇编和卡面一致。"
+  },
+  "IsUsingStrategy": {
+    "summary": "判断战役当前策略是否等于指定策略。",
+    "params": {"strategy": "要比较的 EnumCampaignStrategy 枚举值", "usingIt": "输出：当前战役策略等于 strategy 为 true"},
+    "returns": "usingIt：Bool。",
+    "notes": ["实现：GetCampaignStrategy 与 strategy 做字节相等比较。战役专用。"],
+    "use_for": ["战役：按策略选择不同效果分支"],
+    "examples": ["（战役卡，未逐卡核对）"],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions.IsUsingStrategy 实现。"
+  }
+}

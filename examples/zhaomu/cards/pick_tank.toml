@@ -1,0 +1,9 @@
+name = "pick_tank"
+base = "Japan/CallToArms/events/card_event_raiding_group"
+kredits = 0
+tags = ["autoplay"]
+title_zh = "坦克"
+title_en = "TANK"
+text_zh = "使用。开发 1 个特质：闪击、冲击或狂怒。"
+text_en = "Autoplay. Discover a trait: Blitz, Shock or Fury."
+effect = "kc:discover=card_event_zm__tank_blitz,card_event_zm__tank_shock,card_event_zm__tank_fury"

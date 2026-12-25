@@ -1,0 +1,11 @@
+# 本机私有配置（含解包密钥、本机路径），不进仓库
+local.toml
+.cache/
+__pycache__/
+*.pyc
+build/
+*.kmod
+# 官方包解出的卡牌蓝图、发行版 KAFAKA 的原文件：只打进 SDK 试用包，不进仓库
+bases/
+kafaka_base/
+tools/repak/

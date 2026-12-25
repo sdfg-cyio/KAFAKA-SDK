@@ -1,0 +1,5 @@
+id = "zm"
+name = "征召令"
+version = "0.1.0"
+author = "KAFAKA"
+description = "连续两次开发：先选兵种，再选特质，把带特质的单位加入手牌。discover/give 原语和 autoplay 标签的试验卡"

@@ -1,0 +1,10 @@
+# 第 1 档：单位卡改攻防。效果沿用底板（第 87 掷弹兵团）
+name = "veteran_grenadier"
+base = "Germany/Breakthrough/units/card_unit_87_grenadier"
+attack = 3
+defense = 3
+kredits = 3
+title_zh = "老兵掷弹兵"
+title_en = "VETERAN GRENADIERS"
+text_zh = "友方反制触发时，获得 +2+2。"
+text_en = "Give +2+2 when the enemy triggers your countermeasure."

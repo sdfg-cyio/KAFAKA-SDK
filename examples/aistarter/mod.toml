@@ -1,0 +1,6 @@
+id = "aist"
+name = "AI 入门示例"
+version = "0.1.0"
+author = "KAFAKA"
+kafaka = "2.6"
+description = "两张新卡、它们的 AI 模型（ai/cards.py）、一套从零写的 AI 卡组（美英控制）。"

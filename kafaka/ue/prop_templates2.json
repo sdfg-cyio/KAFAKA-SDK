@@ -1,0 +1,118 @@
+{
+ "classes": {
+  "BoolProperty": {
+   "top": {
+    "mid": "01000000010000000100000000000000000000000000",
+    "tail": "00010001ff0101"
+   }
+  },
+  "ObjectProperty": {
+   "top": {
+    "mid": "01000000010000000800000000000000000000000000",
+    "tail": "0000000000"
+   },
+   "inner": {
+    "mid": "01000000010000000800000000000000000000000000",
+    "tail": "0000000000"
+   }
+  },
+  "IntProperty": {
+   "top": {
+    "mid": "01000000010000000400000000000000000000000000",
+    "tail": "00"
+   },
+   "inner": {
+    "mid": "01000000010000000400000000000000000000000000",
+    "tail": "00"
+   }
+  },
+  "ArrayProperty": {
+   "top": {
+    "mid": "01000000010000001000000000000008000000000000",
+    "tail": "00"
+   }
+  },
+  "EnumProperty": {
+   "top": {
+    "mid": "01000000010000000100000000000000000000000000",
+    "tail": "0000000000"
+   },
+   "inner": {
+    "mid": "01000000010000000100000000000000000000000000",
+    "tail": "0000000000"
+   }
+  },
+  "ByteProperty": {
+   "inner": {
+    "mid": "01000000010000000100000000000000000000000000",
+    "tail": "0000000000"
+   },
+   "top": {
+    "mid": "01000000010000000100000000000000000000000000",
+    "tail": "0000000000"
+   }
+  },
+  "TextProperty": {
+   "top": {
+    "mid": "01000000010000001000000000000000000000000000",
+    "tail": "00"
+   }
+  },
+  "StrProperty": {
+   "top": {
+    "mid": "01000000010000001000000000000000000000000000",
+    "tail": "00"
+   },
+   "inner": {
+    "mid": "01000000010000001000000000000000000000000000",
+    "tail": "00"
+   }
+  },
+  "StructProperty": {
+   "top": {
+    "mid": "01000000010000001800000000000000000000000000",
+    "tail": "0000000000"
+   }
+  },
+  "Int64Property": {
+   "top": {
+    "mid": "01000000010000000800000000000000000000000000",
+    "tail": "00"
+   }
+  },
+  "DoubleProperty": {
+   "top": {
+    "mid": "01000000010000000800000000000000000000000000",
+    "tail": "00"
+   }
+  },
+  "NameProperty": {
+   "top": {
+    "mid": "01000000010000000c00000000000000000000000000",
+    "tail": "00"
+   },
+   "inner": {
+    "mid": "01000000010000000c00000000000000000000000000",
+    "tail": "00"
+   }
+  }
+ },
+ "refs": {
+  "BaseCardObject": "/Script/kards.BaseCardObject",
+  "ESideEnum": "/Script/kards.ESideEnum",
+  "EnumAreTheyEqual": "/Script/kards.EnumAreTheyEqual",
+  "BP_SkirmishMode_C": "/Game/Blueprints/BP_SkirmishMode.BP_SkirmishMode_C",
+  "ECardLocationEnum": "/Script/kards.ECardLocationEnum",
+  "ChooseOneCardStruct": "/Script/kards.ChooseOneCardStruct",
+  "EnumChooseOneCardBeingPlayed": "/Script/kards.EnumChooseOneCardBeingPlayed",
+  "ECampaignStarStatus": "/Script/kards.ECampaignStarStatus",
+  "EnumCampaignStrategy": "/Script/kards.EnumCampaignStrategy",
+  "ECombatKeyword": "/Script/kards.ECombatKeyword",
+  "ETypeEnum": "/Script/KardsCore.ETypeEnum",
+  "EFactionEnum": "/Script/KardsCore.EFactionEnum",
+  "intList": "/Game/Structs/intList.intList",
+  "CardMoveReason": "/Game/Structs/CardMoveReason.CardMoveReason",
+  "EStatsTextColor": "/Script/kards.EStatsTextColor",
+  "Vector": "/Script/CoreUObject.Vector"
+ }
+}

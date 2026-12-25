@@ -1,0 +1,9 @@
+name = "art_smoke"
+base = "Japan/CallToArms/events/card_event_raiding_group"
+kredits = 0
+tags = ["autoplay"]
+title_zh = "烟幕炮兵"
+title_en = "SMOKESCREEN ARTILLERY"
+text_zh = "使用。将 1 张“四一式山炮”加入手牌，使其获得烟幕。"
+text_en = "Autoplay. Add a Type 41 Mountain Gun to your hand. Give it Smokescreen."
+effect = "kc:spawn_hand=card_unit_75mm_mountain_gun;give=smokescreen"

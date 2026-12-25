@@ -1,0 +1,32 @@
+ai_api = 1
+title = "日德快攻"
+main = "Japan"
+ally = "germany"
+hq = "card_location_rangoon"
+archetype = "rush"
+
+[cards]
+card_unit_1st_signal_regiment = 1
+card_unit_type_93 = 2
+card_unit_type94_tk = 3
+card_unit_type_97_te_ke = 2
+card_event_rising_sun = 4
+card_unit_15th_cavalry_regiment = 3
+card_unit_211th_tokyo = 1
+card_event_ferocious_assault = 2
+card_unit_10th_recon = 1
+card_event_desperate_measures = 1
+card_unit_77th_regiment = 1
+card_unit_2nd_raiding_brigade = 1
+card_event_on_the_ascend = 1
+card_event_audacity = 1
+card_unit_ki_30_ann = 1
+card_unit_dinah_iii = 1
+card_event_bombing_raid = 1
+card_unit_ki_61_i_tei = 1
+card_event_suppression_fire = 2
+card_unit_panzer_35_t = 3
+card_event_blitz_doctrine = 2
+card_unit_marder_iii_h = 1
+card_unit_20_panzergrenadier = 1
+card_unit_henschel_he_129 = 2

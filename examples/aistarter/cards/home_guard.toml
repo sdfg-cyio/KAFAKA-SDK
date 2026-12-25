@@ -1,0 +1,12 @@
+# 单位卡：沿用底板（魅力男孩高地人团）的部署效果，改阵营和数值（第一档）。AI 模型见 ai/cards.py
+name = "home_guard"
+base = "Britain/WinterWar/units/card_unit_the_glamour_boys"
+nation = "USA"
+kredits = 4
+attack = 2
+defense = 5
+keywords = ["guard"]
+title_zh = "本土守备队"
+title_en = "HOME GUARD"
+text_zh = "部署：使友方总部获得 +4 防御力。"
+text_en = "Deployment: Give your HQ +4 defense."

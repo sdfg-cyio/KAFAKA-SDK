@@ -1,0 +1,22 @@
+# 单位：改写回合开始效果。底板第 3 空降猎兵团（闪击，友方回合开始时按同阵线坦克数加攻），
+# 只有 OnStartOfTurn 一个事件，闪击是卡牌属性、不受 effects 影响
+name = "drill_sergeant"
+base = "Germany/Base/units/card_unit_3_fallschirmjager"
+title_zh = "教导营"
+title_en = "TRAINING BATTALION"
+text_zh = "闪击。\n友方回合开始时，使相邻的单位获得 +1 攻击力。"
+text_en = "Blitz.\nAt the start of your turn, give adjacent units +1 attack."
+
+[effects.OnStartOfTurn]
+code = '''
+# 双方回合都会触发：只在友方回合、且自己在战场上时生效
+self.IsSideActive(self.side, active->mine)
+self.IsLocatedOnBoard(isIt->onboard)
+if not $mine or not $onboard
+    return
+end
+GetAdjacentCards(card=self, includeCovertCards=false, adjacentCards->near)
+for $u in $near
+    ChangeAttack(card=$u, amount=1, changeType=b:1)
+end
+'''

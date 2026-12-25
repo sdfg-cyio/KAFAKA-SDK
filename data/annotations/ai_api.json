@@ -1,0 +1,1559 @@
+{
+ "card_db.get": {
+  "summary": "按内部卡名查卡牌数据字典，查不到返回 None。",
+  "params": {
+   "name": "内部卡名，如 card_unit_xxx / card_event_xxx"
+  },
+  "returns": "字典（字段见 ai_fields.json 的 card_db 段：type/kredits/attack/defense/op/attrs/faction/text/text_zh/rarity/title_zh/id）；没有这张卡时 None。",
+  "notes": [
+   "返回的是共享字典，只读，不要改。",
+   "总部卡（card_location_*）不在库里，会返回 None；写成 (card_db.get(n) or {}) 防空。",
+   "attrs 是 set，元素为关键词名（guard、smokescreen、blitz、ambush、shock、fury、alpine、heavyArmor2 等）；text 是英文卡面，text_zh 是中文卡面。",
+   "导入写法：from sim import card_db，或 import card_db（内核已把 proxy 目录放进 sys.path）。"
+  ],
+  "use_for": [
+   "deck.py 的 hold/persist/allow 里按卡面判断：(card_db.get(c.name) or {}).get('faction') == 'Britain'，或读 kredits 当基础费用。",
+   "cards.py 里读卡面数值给单位模型做估值，或判断关键词 attrs。"
+  ],
+  "examples": [
+   "deck_britain_air.py：按 faction 区分英国单位与非英国单位。",
+   "deck_germany_alpine.py：_attrs(name) 读 card_db.get(name) 的 attrs 判断词条。"
+  ],
+  "confidence": "high"
+ },
+ "card_db.code": {
+  "summary": "内部卡名换成客户端卡组码（字符串），查不到返回空串。",
+  "params": {
+   "name": "内部卡名"
+  },
+  "returns": "卡组码字符串；未登记返回 ''。",
+  "notes": [
+   "主要给 deck_mods 一类组卡校验和拼卡组码用，AI 估值代码里一般用不到。",
+   "总部卡不在 card_db.get 里，但在编码表里，所以校验总部合法性要用 code 而不是 get。"
+  ],
+  "use_for": [
+   "组装或校验卡组码时检查某张卡是否存在。"
+  ],
+  "examples": [
+   "deck_mods.py：拼卡组码和校验卡名。"
+  ],
+  "confidence": "medium"
+ },
+ "card_rules.bounce_value": {
+  "summary": "估算把一个敌方单位弹回手牌/牌库顶/移除后复制回牌库，对方被迫再付出的价值（用于衡量这类效果赚不赚）。",
+  "params": {
+   "u": "敌方单位（SC 对象，用到 u.name、u.cost）"
+  },
+  "returns": "分数：0.25*(卡面攻+卡面防) + 0.2*费用 + 部署效果分。越高越值得弹，高值说明它重新部署后还能再享受一次部署效果。",
+  "notes": [
+   "按卡面数值算而不是场上当前数值（回手后增益和受伤都重置）。",
+   "纯函数，不改 sim。",
+   "用户 2026-12-12 定的口径：部署效果强的单位弹回去等于白送对方一次部署，别只按身板估。"
+  ],
+  "use_for": [
+   "cards.py 里写回手类指令/单位的 gain 估值：gain(sim, c.side, bounce_value(x))。",
+   "deck.py 的 allow/allow_option 里判断某个弹回目标值不值得下。"
+  ],
+  "examples": [
+   "deck_britain_stranglehold.py：用 bounce_value >= HIGH_BOUNCE_V 判定高价值目标。",
+   "cards_britain.py：_bounce_value 直接转调它。"
+  ],
+  "confidence": "high"
+ },
+ "card_rules.deploy_effect_v": {
+  "summary": "单位卡面部署效果的价值估分（0 表示没有部署效果）。",
+  "params": {
+   "name": "内部卡名（不是对象）"
+  },
+  "returns": "0 到 3.5 之间的分数，由卡面英文正则粗估（抽牌/加牌、消灭/伤害、增益、回手/压制/夺控等）。",
+  "notes": [
+   "参数是卡名字符串，传 u.name，不是单位对象。",
+   "结果被缓存，纯函数。",
+   "是正则粗估，对自损型部署效果（打自己总部、消灭友方）会先剔除。"
+  ],
+  "use_for": [
+   "判断某个敌方单位被弹回会不会让对方赚部署效果。",
+   "估友方单位回手再部署划不划算（配合 friendly_reuse_value）。"
+  ],
+  "examples": [
+   "deck_britain_stranglehold.py：deploy_effect_v(x.name) >= 1.5 视为高价值目标。"
+  ],
+  "confidence": "high"
+ },
+ "card_rules.friendly_reuse_value": {
+  "summary": "估算友方单位回手/回牌库再部署能净赚多少（重新吃部署效果、治好伤，扣掉费用和一回合）。",
+  "params": {
+   "u": "友方单位（SC 对象，用 u.name、u.atk、u.df、u.cost）"
+  },
+  "returns": "净收益分数，可能为负；没受伤、也没部署效果的单位为负，不该弹。",
+  "notes": [
+   "按卡面数值和当前攻防的差算恢复量。",
+   "纯函数，不改 sim。"
+  ],
+  "use_for": [
+   "deck.py 里决定要不要把己方受伤或带强部署效果的单位弹回手牌重打。",
+   "cards.py 里给回手己方单位的效果估值。"
+  ],
+  "examples": [
+   "deck_britain_stranglehold.py：REUSE_MIN_V=0.8，达到才值得弹。",
+   "cards_britain.py：友方回手类效果。"
+  ],
+  "confidence": "high"
+ },
+ "card_rules.front_max": {
+  "summary": "当前场面下前线最多容纳几个单位（正常取传入的默认值，黑王子在场时压到 2）。",
+  "params": {
+   "st": "局面对象（Sim，或有 side 键的快照）",
+   "default": "常规上限，通常传 FRONT_MAX（5）"
+  },
+  "returns": "int：min(default, 2) 若场上有黑王子，否则 default。",
+  "notes": [
+   "前线上限是双方共用的：left 和 right 的 front 单位加起来不能超过它。",
+   "纯函数。"
+  ],
+  "use_for": [
+   "deck.py 里自己判断能不能推进到前线时，别直接写死 5。",
+   "写前线相关的新卡（改变前线容量）时可参照。"
+  ],
+  "examples": [
+   "cards_soviet.py：单位推进到前线前，用 front_max(sim, R.FRONT_MAX) 判断前线是否已满。"
+  ],
+  "confidence": "medium"
+ },
+ "card_rules.order_immune": {
+  "summary": "判断某张单位卡面是否写着不能被敌方指令指向（豹式、虎式 E、M4A1、第 141 山地猎兵等）。",
+  "params": {
+   "name": "内部卡名"
+  },
+  "returns": "bool",
+  "notes": [
+   "effects.enemy_targets(..., by_order=True) 内部已经用它过滤，写指令目标时优先用 enemy_targets。",
+   "只认卡面文字，不认运行时被赋予的免疫。"
+  ],
+  "use_for": [
+   "自己写目标列表（不走 enemy_targets）时手动排除不可指向的敌方单位。"
+  ],
+  "examples": [
+   "cards_soviet.py：自己拼目标列表时加 not order_immune(u.name)。"
+  ],
+  "confidence": "high"
+ },
+ "cards_britain.has_pincer": {
+  "summary": "判断单位是否处在第 2 伞兵连的钳形配对里（部署时被连接的一对，两个都还在场且没被抑制）。",
+  "params": {
+   "sim": "Sim 局面",
+   "unit": "要查的单位"
+  },
+  "returns": "bool",
+  "notes": [
+   "读 sim.pincers（部署第 2 伞兵连时由 cards_britain 登记）和 sim.silenced。",
+   "只对 card_unit_2nd_para_c 这条链有意义，其他卡组用不到。"
+  ],
+  "use_for": [
+   "英国空降类卡组的 persist/hold 给钳形配对单位加分。"
+  ],
+  "examples": [
+   "deck_britain_air.py：persist 里有钳形的单位加分（轰炸机 +1.8，其他 +0.4）。"
+  ],
+  "confidence": "medium"
+ },
+ "cards_britain.meteor_attack_ok": {
+  "summary": "流星（1/1 闪击战斗机，打完必走）这一击该不该打这个目标：够得到总部就砸脸，否则只打能一击打死且不会撞伏击的单位。",
+  "params": {
+   "sim": "Sim 局面",
+   "u": "发起攻击的流星单位",
+   "t": "攻击目标；None 表示敌方总部"
+  },
+  "returns": "bool；False 表示这一击会白白坠毁，应该禁掉。",
+  "notes": [
+   "总部可达时，打其他目标一律返回 False（砸脸优先，实测 868799）。",
+   "内部调用 live_ai.attack_targets 和 effects.damage_reduction，不改 sim。",
+   "典型挂法是 deck.py 的 allow_attack(sim, u, t)。"
+  ],
+  "use_for": [
+   "流星卡组 deck.py 的 allow_attack：if u.name 是流星: return meteor_attack_ok(sim, u, t)。"
+  ],
+  "examples": [
+   "deck_britain_meteor.py / deck_britain_firewall.py / deck_britain_commonwealth.py：allow_attack 里限制流星攻击。"
+  ],
+  "confidence": "high"
+ },
+ "cards_britain.meteor_deploy_ok": {
+  "summary": "流星要不要现在放下去：买得起、当回合能动，并且这一刻确实有一次值得的攻击（打得到总部，或能安全一击打死某个敌方单位）。",
+  "params": {
+   "sim": "Sim 局面",
+   "c": "手牌里的流星卡"
+  },
+  "returns": "bool；False 表示留在手里，别放下去当脆皮 1/1。",
+  "notes": [
+   "会算手里合成橡胶（+4 攻）的加成。",
+   "对方挂着反袭（card_event_counter_strike）且已知时，打总部的流星也算不值得。",
+   "只判断部署时机，不改 sim。"
+  ],
+  "use_for": [
+   "流星卡组 deck.py 的 allow(sim, c, ctx)：流星部署前加这道门。"
+  ],
+  "examples": [
+   "deck_britain_meteor.py / deck_britain_firewall.py / deck_britain_commonwealth.py：allow 里拦住空放的流星。"
+  ],
+  "confidence": "high"
+ },
+ "cards_britain.meteor_value": {
+  "summary": "牌库里一张 atk/df 的流星值多少分（以后抽到就是一次闪击打脸，折扣 0.5）。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "流星所属一方（打的是 other(side) 的总部）",
+   "atk": "这张流星复制进牌库时的攻击力",
+   "df": "防御力"
+  },
+  "returns": "分数 = METEOR_V * (min(atk, 敌总部血+4) + 0.3*df)，METEOR_V 缺省 0.5。",
+  "notes": [
+   "系数由 deck.py 的常量 METEOR_V 调整，没写取 0.5。",
+   "超过敌方总部血量的攻击力不算分。"
+  ],
+  "use_for": [
+   "自写会往牌库洗流星类单位的卡牌效果时，用它给洗进去的牌记 gain。"
+  ],
+  "examples": [
+   "deck_britain_meteor.py / deck_britain_firewall.py / deck_britain_commonwealth.py 设 METEOR_V。"
+  ],
+  "confidence": "medium"
+ },
+ "cards_britain.neutral_v": {
+  "summary": "敌方单位以后每回合少打 atk_cut 点总部，折算成多少分（防火墙、两难困境这类废掉敌方攻击的效果用）。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "施放效果的一方",
+   "u": "被削弱的敌方单位",
+   "atk_cut": "每回合少打的点数",
+   "hq_only": "预留参数，当前实现没有用到"
+  },
+  "returns": "分数 = 0.6*atk_cut*还能活的回合数（缺省 3），火炮/轰炸机再 ×1.2。",
+  "notes": [
+   "本回合威胁已在 planner.threat 里体现，这里只算之后的回合。",
+   "deck.py 可写 NEUTRAL_R 调回合数，或写 neutral_rounds(sim, u, rounds) 按单位修正。",
+   "要配合 gain(sim, side, v) 才有效：它只算分不记账。"
+  ],
+  "use_for": [
+   "cards.py 写削弱/废掉敌方攻击的效果：gain(sim, c.side, neutral_v(sim, c.side, u, u.atk or 0))。"
+  ],
+  "examples": [
+   "cards_britain.py 的两难困境；cards_usa.py 里一处同类用法（gain 记账）。"
+  ],
+  "confidence": "medium"
+ },
+ "cards_japan.kamikaze_lethal": {
+  "summary": "判断这一波神风加场面攻击能不能打穿对面总部（斩杀判断，宽估）。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "进攻一方"
+  },
+  "returns": "bool：敌总部血 <= 手里买得起的神风张数（每张 1 点直击）+ 场上单位攻击总和（对方有守护单位时场面不计）。",
+  "notes": [
+   "只是纯判断，不含卡组自己的阈值；宁可多算斩杀。",
+   "神风卡名是 card_event_kamikaze，每张 1 费。"
+  ],
+  "use_for": [
+   "日本爆发/空军 deck.py 在 hold/allow 里判断是否该压上全部资源。"
+  ],
+  "examples": [
+   "deck_japan_air.py / deck_japan_burst.py：判定斩杀回合。"
+  ],
+  "confidence": "high"
+ },
+ "sim.FRONT_MAX": {
+  "summary": "前线总容量上限常量，值 5。",
+  "returns": "5：左右双方前线单位加起来不能超过这个数（共用，不是每方各 5）。",
+  "notes": [
+   "黑王子在场时用 card_rules.front_max 压到 2。"
+  ],
+  "use_for": [
+   "算前线还剩几格：FRONT_MAX - len(left front) - len(right front)。"
+  ],
+  "examples": [
+   "effects.spawn 用它判断前线满了不放。"
+  ],
+  "confidence": "high"
+ },
+ "sim.SUPPORT_MAX": {
+  "summary": "每方支援线单位上限常量，值 4（指挥部另占一格，共 5 格）。",
+  "returns": "4：不含指挥部。",
+  "notes": [
+   "己方还要减去 sim.extra_sup（快照没反映的刚部署单位）。"
+  ],
+  "use_for": [
+   "判断还能不能部署：SUPPORT_MAX - len(sim.side[s]['support']) - sim.extra_sup。"
+  ],
+  "examples": [
+   "cards_soviet.py：夺取单位前判断支援线是否满。"
+  ],
+  "confidence": "high"
+ },
+ "sim.UNKNOWN": {
+  "summary": "未知牌的占位卡名，值 '?'。",
+  "returns": "'?'：模拟里抽到的牌和对方手牌都是这个名字。",
+  "notes": [
+   "hold/allow 里遇到 c.name == UNKNOWN 要直接跳过或给默认值：它没有类型和费用信息（cost 99）。",
+   "对方手牌基本都是 '?'，只有看过的情报牌能认出。"
+  ],
+  "use_for": [
+   "遍历手牌估值时过滤：if c.name == UNKNOWN: continue。"
+  ],
+  "examples": [
+   "planner.evaluate 对手牌求 hold 总和时就排除它。"
+  ],
+  "confidence": "high"
+ },
+ "sim.other": {
+  "summary": "取对方的 side 键：'left' 变 'right'，'right' 变 'left'。",
+  "params": {
+   "s": "'left' 或 'right'"
+  },
+  "returns": "另一方的字符串。",
+  "notes": [
+   "side 是 'left'/'right' 字符串，不是 0/1，也不是 'me'/'enemy'；我方是 sim.me。"
+  ],
+  "use_for": [
+   "任何要访问敌方的地方：sim.side[other(c.side)]['hq']。"
+  ],
+  "examples": [
+   "几乎所有 deck_*.py 和 cards_*.py 都从 sim 导入它。"
+  ],
+  "confidence": "high"
+ },
+ "sim.card_db": {
+  "summary": "card_db 模块本身（卡牌数据库），从 sim 里导入后用 card_db.get(name)。",
+  "returns": "模块对象，成员见 card_db.get / card_db.code。",
+  "notes": [
+   "不是函数也不是数据，只是为方便从 sim 一并导入。"
+  ],
+  "use_for": [
+   "from sim import card_db 后查卡面数值和关键词。"
+  ],
+  "examples": [
+   "deck_britain_air.py：from sim import card_db 查 faction。"
+  ],
+  "confidence": "high"
+ },
+ "sim.SC": {
+  "summary": "模拟用的卡/单位类。手牌、场上单位、总部都是它的实例；字段见 ai_fields.json 的 card 段。",
+  "returns": "类：SC.of(真实卡) 由快照构造；SC.new(name, side, cid, loc) 按卡面新造；copy() 复制。",
+  "notes": [
+   "规划时用的是模拟副本，改它不会影响真实对局。",
+   "atk/df/op/cost 可能为 None（快照没读到），做运算要写 (u.atk or 0)。",
+   "id 为负数的是模拟里新生成的单位；real 为 None。",
+   "cards.py 里造单位用 effects.spawn 而不是直接 SC.new。"
+  ],
+  "use_for": [
+   "在 cards.py 里偶尔 SC.new(name, side, sim.new_id(), loc) 造临时对象估值（如研发链的 _tmp 做法）。"
+  ],
+  "examples": [
+   "research_v.chain_hold 内部用 SC.new 造产物卡来估值。"
+  ],
+  "confidence": "high"
+ },
+ "effects.P": {
+  "summary": "指令/事件卡内部名前缀常量 'card_event_'。",
+  "returns": "'card_event_'：P + 'plan' 就是 card_event_plan。",
+  "notes": [
+   "单位卡前缀是 U，反制卡名也以 card_event_ 开头。"
+  ],
+  "use_for": [
+   "cards.py 里注册指令：card(P + 'xxx', play=...) 或 @on('play', P + 'xxx')。"
+  ],
+  "examples": [
+   "所有 cards_*.py 开头都 from effects import P, U。"
+  ],
+  "confidence": "high"
+ },
+ "effects.U": {
+  "summary": "单位卡内部名前缀常量 'card_unit_'。",
+  "returns": "'card_unit_'：U + 'xxx' 就是 card_unit_xxx。",
+  "notes": [
+   "总部卡前缀是 card_location_，不在这里。"
+  ],
+  "use_for": [
+   "cards.py 里注册单位部署/亡计等钩子；deck.py 里写卡名常量。"
+  ],
+  "examples": [
+   "cards_*.py：@on('deploy', U + 'tiger_moth')。"
+  ],
+  "confidence": "high"
+ },
+ "effects.card": {
+  "summary": "给一张牌注册（或补充）钩子，卡牌效果模型的入口。",
+  "params": {
+   "name": "内部卡名",
+   "**hooks": "钩子名=函数或标记，如 play=、deploy=、destroyed=、choose_one=True；可用钩子名见 effects 文件头钩子一览"
+  },
+  "returns": "无。同名卡多次调用会合并钩子，后写的覆盖同名钩子。",
+  "notes": [
+   "写了不存在的钩子名会直接断言失败，所以拼写要对。",
+   "只写常见钩子即可；模型没覆盖的牌，AI 不会打出这张指令（play_options 返回 None 就不打）。",
+   "钩子签名固定：play(sim, c, t, k)、deploy(sim, c, t)、destroyed(sim, u) 等；c/u 是这张牌，t 是目标 id，k 是抉择序号。",
+   "钩子里改 sim 是预期的（模拟里试走动作），但要把收益写进去：直接改局面，或 gain 记账。"
+  ],
+  "use_for": [
+   "cards.py 给 mod 新卡建模：card(P + 'my_order', play=lambda sim, c, t, k: R.draw(sim, c.side, 2))。",
+   "一张牌挂多个钩子：card(U + 'x', deploy=f, destroyed=g)。"
+  ],
+  "examples": [
+   "cards_neutral.py：用 card(...) 一行注册简单牌。",
+   "cards_japan.py：研发牌 card(P + 'imperial_research', choose_one=True, play=research(...))。"
+  ],
+  "confidence": "high"
+ },
+ "effects.on": {
+  "summary": "装饰器写法的 card()：把函数作为某个钩子挂到若干张牌上。",
+  "params": {
+   "hook": "钩子名，如 'play' / 'deploy' / 'destroyed'",
+   "*names": "一张或多张内部卡名"
+  },
+  "returns": "装饰器，被装饰函数原样返回。",
+  "notes": [
+   "同一函数可叠多个 @on 给不同牌或不同钩子。",
+   "函数签名必须匹配该钩子的约定。"
+  ],
+  "use_for": [
+   "cards.py：@on('play', P + 'anzac_spirit') def f(sim, c, t, k): ...。"
+  ],
+  "examples": [
+   "cards_britain.py 几乎每张牌都这样写。"
+  ],
+  "confidence": "high"
+ },
+ "effects.hook": {
+  "summary": "取某张牌注册的某个钩子函数，没有返回 None。",
+  "params": {
+   "name": "内部卡名",
+   "h": "钩子名"
+  },
+  "returns": "函数、标记值（如 True）或 None。",
+  "notes": [
+   "不判断单位是否被抑制；场上单位的有效钩子要看 sim.silenced（内核用 uhook 处理）。",
+   "只读。"
+  ],
+  "use_for": [
+   "deck.py 里判断一张牌有没有被建模：effects.hook(c.name, 'play') 是否为 None。",
+   "读 .products 判断研发牌的产物。"
+  ],
+  "examples": [
+   "research_v.chain_hold 用 hook(name, 'play').products 取研发链产物。"
+  ],
+  "confidence": "high"
+ },
+ "effects.adjacent_group": {
+  "summary": "取目标及其战线上左右相邻的单位（不含指挥部），用于范围伤害类效果。",
+  "params": {
+   "sim": "Sim 局面",
+   "target": "中心单位（SC 对象）"
+  },
+  "returns": "list：目标自己加左右各一个邻居，按格子号排序，指挥部不算。",
+  "notes": [
+   "前线单位按前线算，支援线单位按支援线加指挥部的排布算。",
+   "格子号 slot 缺失按 99 排到最后。",
+   "只读，不改 sim。"
+  ],
+  "use_for": [
+   "cards.py：做溅射/相邻范围效果（轰炸、炮击）：for x in adjacent_group(sim, target): R.damage(...)。"
+  ],
+  "examples": [
+   "cards_britain.py / cards_japan.py / cards_soviet.py 的溅射伤害牌。"
+  ],
+  "confidence": "medium"
+ },
+ "effects.all_units": {
+  "summary": "场上全部单位（双方，支援线加前线），指挥部不含。",
+  "params": {
+   "sim": "Sim 局面"
+  },
+  "returns": "新 list，可以放心边遍历边改。",
+  "notes": [
+   "顺序是 left 方在前、right 方在后。",
+   "只读。"
+  ],
+  "use_for": [
+   "cards.py：全场效果，如对所有单位造成伤害或压制。"
+  ],
+  "examples": [
+   "cards_germany.py / cards_japan.py / cards_soviet.py / cards_callback.py 的全体效果。"
+  ],
+  "confidence": "high"
+ },
+ "effects.buff": {
+  "summary": "给单位 +a 攻 +d 防（永久加成），会改 sim。",
+  "params": {
+   "u": "目标单位，可以是 None（忽略）",
+   "a": "攻击力加值（可负）",
+   "d": "防御力加值（可负）",
+   "sim": "传了才会触发‘攻击力被提升’钩子；不传就只改数值",
+   "src": "造成提升的牌；如果是 u 自己则不触发 atk_raised"
+  },
+  "returns": "无。",
+  "notes": [
+   "会真的改 sim，只该在 cards.py 的钩子里调用，别在 hold/persist 估值里调用。",
+   "防御变 0 以下不会自动消灭单位，要自己调 R.destroy。",
+   "只到回合结束的加成别用它，用 temp_atk，否则估值会把它当永久加成。",
+   "u 不会被检查是否在场。"
+  ],
+  "use_for": [
+   "cards.py：部署/打出后给单位永久加成：buff(u, 1, 1, sim, c)。"
+  ],
+  "examples": [
+   "cards_britain.py 的 tiger_moth：buff(unit, ..., 1, sim, source)。",
+   "cards_germany.py / cards_usa.py 等几乎所有带增益的牌。"
+  ],
+  "confidence": "high"
+ },
+ "effects.temp_atk": {
+  "summary": "给单位加只到回合结束的攻击力（老兔子、闪电战一类），记在 sim.temp。",
+  "params": {
+   "sim": "Sim 局面",
+   "u": "目标单位，None 忽略",
+   "n": "加值",
+   "src": "造成提升的牌，用于 atk_raised 钩子"
+  },
+  "returns": "无。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用。",
+   "估值（unit_value）会把 sim.temp 里的部分扣掉，不当成永久加成。",
+   "n>0 会触发目标的‘攻击力被提升’钩子。"
+  ],
+  "use_for": [
+   "cards.py：临时加攻的指令或部署效果。"
+  ],
+  "examples": [
+   "cards_germany.py：temp_atk(sim, u, 3, c) 配合 temp_op；cards_soviet.py / cards_japan.py / cards_challenge.py 同类。"
+  ],
+  "confidence": "high"
+ },
+ "effects.temp_op": {
+  "summary": "改单位只到回合结束的行动费（闪电战 -1），记在 sim.temp_op。",
+  "params": {
+   "sim": "Sim 局面",
+   "u": "目标单位",
+   "n": "行动费变化量，负数是减费，最低减到 0"
+  },
+  "returns": "无。",
+  "notes": [
+   "会改 sim。",
+   "u.op 为 None 时忽略。",
+   "估值时区分临时与永久减费。"
+  ],
+  "use_for": [
+   "cards.py：本回合行动费减免类效果。"
+  ],
+  "examples": [
+   "cards_germany.py：temp_atk 之后接 temp_op(sim, u, -1)；cards_challenge.py 同类。"
+  ],
+  "confidence": "high"
+ },
+ "effects.gain": {
+  "summary": "给模拟打附加分：我方 +v，敌方 -v，用来表示模拟不了的跨回合收益。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "受益一方（c.side）",
+   "v": "分数，可负"
+  },
+  "returns": "无。",
+  "notes": [
+   "本质是 sim.bonus += v（side 是敌方时取负），评估时直接加到总分。",
+   "会影响搜索，所以数值要和 hold/persist 的量纲一致；单位参考：约 2 分 = 一张牌，0.8 分 = 一点指挥点。",
+   "bonus 在整局搜索里累计，同一效果别重复记。"
+  ],
+  "use_for": [
+   "cards.py：效果里有模拟器模拟不了的好处（牌库洗牌、下回合增益、光环）时手动记分。"
+  ],
+  "examples": [
+   "cards_britain.py 的 raid：gain(sim, c.side, 0.5*...)；cards_*.py 多处。"
+  ],
+  "confidence": "high"
+ },
+ "effects.cost": {
+  "summary": "这张手牌现在打出实际要花多少费（含费用光环和单卡的动态费用）。",
+  "params": {
+   "sim": "Sim 局面",
+   "c": "手牌里的牌"
+  },
+  "returns": "int 费用，卡面费用为 None 时返回 None。",
+  "notes": [
+   "不要直接读 c.cost：它是卡面费，不含 B-24D 减费、RAF 野马光环、转变攻击本回合 0 费等。",
+   "只读，不改 sim。"
+  ],
+  "use_for": [
+   "deck.py 里 allow/hold 判断真实打出费：effects.cost(sim, c) <= budget。"
+  ],
+  "examples": [
+   "deck_britain_air.py / deck_germany_ramp.py / deck_britain_stranglehold.py：判断打得起或 0 费。"
+  ],
+  "confidence": "high"
+ },
+ "effects.damage_reduction": {
+  "summary": "目标这次受伤能减掉多少点（减伤光环加重甲）。",
+  "params": {
+   "sim": "Sim 局面",
+   "t": "受伤的单位或指挥部",
+   "src_side": "伤害来源方",
+   "by_unit": "是否由单位战斗造成（重甲只减单位造成的）",
+   "pierce": "True = 卡牌效果触发的战斗，无视重甲"
+  },
+  "returns": "int 减免点数。",
+  "notes": [
+   "只读，不改 sim。",
+   "R.damage 内部已经调用它，所以对外算伤害用 R.damage，不要重复扣。",
+   "要预判能不能打死目标时用它：atk - damage_reduction(...) >= t.df。"
+  ],
+  "use_for": [
+   "deck.py 的 allow_attack 里预判攻击能否打死目标。",
+   "cards.py 里算效果伤害是否够杀。"
+  ],
+  "examples": [
+   "cards_britain.py 的 _meteor_can_kill 用它判断流星能否杀死目标。"
+  ],
+  "confidence": "high"
+ },
+ "effects.enemy_targets": {
+  "summary": "列出 side 能指向的敌方单位 id（隐蔽的不行；指令目标还要排除不可被指令指向的单位）。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "施放方（c.side）",
+   "lines": "要看的战线，如 ('support','front')",
+   "smoke_ok": "True = 烟幕单位也能指向（指令和部署效果都能）；False = 排除烟幕",
+   "by_order": "True = 这是指令的目标，排除‘不能被敌方指令指向’的单位"
+  },
+  "returns": "list[int]：目标 id（不含指挥部）。",
+  "notes": [
+   "返回 id 而不是对象，用 sim.find(id) 取对象。",
+   "指挥部不在里面，目标 id 要另加 sim.side[e]['hq'].id。",
+   "只读。"
+  ],
+  "use_for": [
+   "cards.py：options/deploy_targets 钩子里列合法目标：[(i, 0) for i in enemy_targets(sim, c.side, ('front',), by_order=True)]。"
+  ],
+  "examples": [
+   "cards_britain.py 的 _enemies；cards_japan.py / cards_germany.py / cards_usa.py 等所有带敌方目标的牌。"
+  ],
+  "confidence": "high"
+ },
+ "effects.unit_or_hq": {
+  "summary": "目标 id 换成对象：是敌方指挥部 id 就返回敌方总部，否则按 id 找场上单位。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "施放方（返回的指挥部是它的敌方）",
+   "t": "目标 id"
+  },
+  "returns": "SC 对象或 None。",
+  "notes": [
+   "指挥部只认敌方（other(side)）的。",
+   "只读。"
+  ],
+  "use_for": [
+   "cards.py 的 play 钩子里把 t 变成对象：x = unit_or_hq(sim, c.side, t)，再 R.damage。"
+  ],
+  "examples": [
+   "cards_britain.py 的 bombing_raid；cards_japan.py / cards_germany.py 等。"
+  ],
+  "confidence": "high"
+ },
+ "effects.rand_kill": {
+  "summary": "随机消灭 side 的一个敌方单位。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "施放方（受害的是 other(side)）"
+  },
+  "returns": "无。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用。",
+   "会置 sim.random_used=True，规划器会对这一步抽样多次取平均，所以不要在 hold/persist 里调用。",
+   "没有敌方单位时什么也不做。"
+  ],
+  "use_for": [
+   "cards.py：随机消灭类效果：play=lambda sim,c,t,k: rand_kill(sim, c.side)。"
+  ],
+  "examples": [
+   "cards_usa.py 的 death_from_above；cards_japan.py 有同类。"
+  ],
+  "confidence": "high"
+ },
+ "effects.rand_damage": {
+  "summary": "对 side 的敌方所有目标（单位加指挥部）随机分 times 次 1 点伤害。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "施放方",
+   "times": "次数"
+  },
+  "returns": "无。",
+  "notes": [
+   "会改 sim 并置 random_used，规划器抽样估值。",
+   "每次均匀随机选目标，指挥部和单位等权。",
+   "伤害走 R.damage，会被减伤。"
+  ],
+  "use_for": [
+   "cards.py：随机弹幕、散射类效果。"
+  ],
+  "examples": [
+   "cards_usa.py / cards_soviet.py / cards_japan.py / cards_callback.py。"
+  ],
+  "confidence": "high"
+ },
+ "effects.rand_discard": {
+  "summary": "side 随机弃一张手牌。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "弃牌的一方（弃的是 side 自己的手牌）"
+  },
+  "returns": "无。",
+  "notes": [
+   "注意参数是弃牌方，不是施放方：让对方弃牌要传 other(c.side)。",
+   "会改 sim 并置 random_used。"
+  ],
+  "use_for": [
+   "cards.py：让对方随机弃牌（169 掷弹兵：对方下指令后弃牌）。"
+  ],
+  "examples": [
+   "cards_germany.py：rand_discard(sim, other(u.side))。"
+  ],
+  "confidence": "high"
+ },
+ "effects.spawn": {
+  "summary": "在战线上凭空放一个单位（刷出），满了不放。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "放给哪一方",
+   "name": "内部卡名（单位）",
+   "line": "'support'（默认）或 'front'",
+   "blitz": "True = 让它有闪击，当回合能行动"
+  },
+  "returns": "新单位对象；位置不够返回 None。",
+  "notes": [
+   "会改 sim，触发进入战场钩子，只该在 cards.py 钩子里用。",
+   "刷出的单位当回合不能行动（闪击除外）。",
+   "返回值可能是 None，用之前要判。",
+   "己方支援线要扣 extra_sup；前线是双方共用 5 格。"
+  ],
+  "use_for": [
+   "cards.py：部署/打出后送单位：u = spawn(sim, c.side, U + 'x')；if u: buff(u, ...)。"
+  ],
+  "examples": [
+   "cards_finland.py：spawn(sim, source.side, U+'sissi', blitz=True)；cards_challenge.py / cards_germany.py 等。"
+  ],
+  "confidence": "high"
+ },
+ "effects.convert": {
+  "summary": "把单位原地转换成另一张牌：位置不变，数值回到新卡面，不触发部署和亡计。",
+  "params": {
+   "sim": "Sim 局面",
+   "x": "被转换的场上单位",
+   "name": "转换成的内部卡名",
+   "src_side": "施放转换的一方"
+  },
+  "returns": "新单位对象；x 不在场上时 None。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用。",
+   "新单位当回合不能行动，除非有闪击。",
+   "只负责转换本身；‘友方转换时’触发要自己再调 converted(sim, side)，一次效果调一次，不管转了几张。",
+   "转敌方单位也算友方转换（用户确认）。"
+  ],
+  "use_for": [
+   "cards.py：转换类指令：convert(sim, x, U + 'routed_troops', c.side); converted(sim, c.side)。"
+  ],
+  "examples": [
+   "cards_japan.py / cards_convert.py / cards_callback.py。"
+  ],
+  "confidence": "high"
+ },
+ "effects.converted": {
+  "summary": "声明 side 完成了一次转换效果，触发场上‘友方转换时’的单位（诺夫哥罗德等）。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "完成转换的一方",
+   "n": "转换的张数，<=0 不触发，缺省 1"
+  },
+  "returns": "无。",
+  "notes": [
+   "不管转了几张，一次效果只算一次：别在循环里每转一张就调一次。",
+   "要在 convert 之后调。",
+   "会改 sim（触发别的单位的钩子）。"
+  ],
+  "use_for": [
+   "cards.py：convert 之后收尾。"
+  ],
+  "examples": [
+   "cards_convert.py：每个转换效果结尾 converted(sim, c.side)。"
+  ],
+  "confidence": "high"
+ },
+ "effects.suppress": {
+  "summary": "抑制一个单位：数值回到卡面（伤保留），关键词清空，特效不再触发（不是压制 pinned）。",
+  "params": {
+   "sim": "Sim 局面",
+   "x": "被抑制的单位，None 忽略",
+   "src_side": "施放方；己方单位只会往下取，敌方单位取卡面攻击"
+  },
+  "returns": "无。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用。",
+   "抑制不等于压制：压制是 u.pinned=True，下回合不能移动攻击。",
+   "记入 sim.silenced，之后 persist/hold 里要判断特效就看 u.id in sim.silenced。"
+  ],
+  "use_for": [
+   "cards.py：抑制类效果。"
+  ],
+  "examples": [
+   "cards_finland.py / cards_usa.py / cards_germany.py / cards_japan.py / cards_france.py。"
+  ],
+  "confidence": "high"
+ },
+ "effects.refresh_stats": {
+  "summary": "按新场面重算动态加成单位（自身 stat_bonus、友方光环 aura）的数值。",
+  "params": {
+   "sim": "Sim 局面"
+  },
+  "returns": "无。",
+  "notes": [
+   "每个动作结算后内核会自动调；cards.py 里一般不用手动调。",
+   "只有同一个钩子里刷出带光环/动态加成的单位，又马上要读它的攻击力时才需要手动刷一次（例如 spawn 后 refresh_stats 再取 a.atk）。",
+   "防御降到 0 以下会消灭单位。"
+  ],
+  "use_for": [
+   "cards.py：spawn 出动态攻击的单位后立刻读数值。"
+  ],
+  "examples": [
+   "cards_japan.py 的 audacity：spawn 之后 refresh_stats，再按刷出单位的攻击打随机目标。"
+  ],
+  "confidence": "medium"
+ },
+ "effects.research": {
+  "summary": "生成研发类抉择的 play 钩子：抉择 0 往手牌加 a，抉择 1 往手牌加 n_b 张 b；同时标记产物供 chain_hold 估值。",
+  "params": {
+   "a": "选项 0 得到的牌名",
+   "b": "选项 1 得到的牌名",
+   "n_b": "选项 1 得到的张数，缺省 1"
+  },
+  "returns": "钩子函数 f(sim,c,t,k)，带 f.products=((a,1),(b,n_b))。",
+  "notes": [
+   "要和 choose_one=True 一起写才有两个选项。",
+   "手牌满了加不进去会爆牌记负分。",
+   "research 返回的是钩子函数而不是执行动作。"
+  ],
+  "use_for": [
+   "cards.py：card(P + 'my_research', choose_one=True, play=research(P + 'a', P + 'b'))。",
+   "deck.py：hold 里对研发牌调 research_v.chain_hold。"
+  ],
+  "examples": [
+   "cards_japan.py 的 imperial_research 三层研发；cards_usa.py 的 advanced 研发。"
+  ],
+  "confidence": "high"
+ },
+ "effects.once": {
+  "summary": "每回合一次的开关：第一次返回 True 并记下，之后返回 False。",
+  "params": {
+   "sim": "Sim 局面",
+   "key": "任意可哈希键，用来区分不同来源，如 ('thunder', u.id)"
+  },
+  "returns": "bool。",
+  "notes": [
+   "会改 sim.once；跨步骤由驱动带过来，回合结束清空。",
+   "键要带上单位 id，否则同名多张共用一个额度。"
+  ],
+  "use_for": [
+   "cards.py：每回合只触发一次的单位效果。"
+  ],
+  "examples": [
+   "cards_germany.py：once(sim, ('158', u.id))；cards_japan.py：once(sim, ('thunder', u.id))。"
+  ],
+  "confidence": "high"
+ },
+ "effects.on_intel": {
+  "summary": "声明 side 打出了情报牌 c：计入看过的对方牌数，并触发场上‘友方使用情报牌时’的单位。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "使用方",
+   "c": "情报牌",
+   "level": "情报等级（看几张）；不给则用 c.intel"
+  },
+  "returns": "无。",
+  "notes": [
+   "会改 sim。",
+   "一次使用情报牌只触发一次，不管等级多少。",
+   "送军团类（intel_spawns）后结算，新送来的不吃这一次加成。"
+  ],
+  "use_for": [
+   "cards.py：新情报牌的 play 钩子里调用，才会让军团、塔尔努夫等联动。"
+  ],
+  "examples": [
+   "cards_japan.py：on_intel(sim, c.side, c, max(1, sim.count(c.side, LEGION)))。"
+  ],
+  "confidence": "medium"
+ },
+ "effects.forecast": {
+  "summary": "预报：选天气再选 2/4/6 费档，按下回合拿到该天气牌的价值记账。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "使用预报的一方"
+  },
+  "returns": "无。",
+  "notes": [
+   "具体选什么由 deck.py 的 forecast_choice(sim, side) -> (天气序号0晴/1雨/2风暴, 档位0/1/2, 价值) 决定；没有则缺省 (2,0,1.0)。",
+   "选中的天气牌下回合才进手牌，本回合只记 gain 不加手牌。",
+   "会改 sim（forecasts、bonus）。"
+  ],
+  "use_for": [
+   "cards.py：带预报效果的牌（H8K 部署、预报指令）。",
+   "deck.py：定义 forecast_choice 决定选哪种天气。"
+  ],
+  "examples": [
+   "cards_japan.py：指令和 kawanishi_h8k 部署都调 forecast；deck_japan_legion.py 实现 forecast_choice。"
+  ],
+  "confidence": "medium"
+ },
+ "effects.is_weather": {
+  "summary": "判断一张牌是不是天气牌（含客户端 2/3 后缀变体）。",
+  "params": {
+   "name": "内部卡名"
+  },
+  "returns": "bool。",
+  "notes": [
+   "每回合只能打一张天气牌，legal 里已经处理。",
+   "只读。"
+  ],
+  "use_for": [
+   "deck.py 的 hold/allow：给所有天气牌统一写估值或限制。"
+  ],
+  "examples": [
+   "deck_japan_legion.py：is_weather(n) and n not in HOLD 时走天气默认估值。"
+  ],
+  "confidence": "high"
+ },
+ "live_ai.attack_targets": {
+  "summary": "单位 a 当前合法的攻击目标列表（已考虑战线、守护、烟幕、轰炸机必须先打战斗机）。",
+  "params": {
+   "st": "Sim 局面（也可以是真实快照）",
+   "me": "a 所属一方的 side 键（u.side）",
+   "a": "攻击者"
+  },
+  "returns": "list：敌方单位对象，None 表示敌方指挥部也可打。",
+  "notes": [
+   "列表里有 None 就是总部够得到；写 None in attack_targets(sim, u.side, u) 判断。",
+   "不看行动费、是否已攻击过、是否被压制，只看站位和守护。",
+   "火炮、轰炸机无视守护；轰炸机该线有战斗机时只能打战斗机。",
+   "只读。"
+  ],
+  "use_for": [
+   "deck.py 的 allow_attack / hold：判断能不能打脸，决定是否把单位留着等下回合。",
+   "给‘清掉守护才能打脸’类效果估值。"
+  ],
+  "examples": [
+   "deck_britain_stranglehold.py：None not in attack_targets(...) 判断总部被挡。",
+   "cards_britain.py：meteor_attack_ok 先看总部是否可达。"
+  ],
+  "confidence": "high"
+ },
+ "live_ai.combat": {
+  "summary": "两个单位战斗的确定性结算：算双方各受多少伤、攻击方会不会被伏击先手打死。",
+  "params": {
+   "a": "攻击方（SC 对象）",
+   "t": "被攻击方；指挥部（type=='location'）也可以"
+  },
+  "returns": "(目标受到伤害, 攻击方受到伤害, 攻击方是否被伏击先手消灭)。",
+  "notes": [
+   "只读不改 sim，只算数，不触发任何卡牌钩子（dmg_bonus、减伤光环、亡计都不算）。",
+   "考虑重甲、火炮/轰炸机不被反击、冲击、伏击。",
+   "要含卡牌钩子的真实结果用 R.fight 在 sim.clone() 里试。"
+  ],
+  "use_for": [
+   "deck.py 的 allow_attack：预判这一击是否划算、会不会白白送掉单位。"
+  ],
+  "examples": [
+   "deck_japan_legion.py：dt, da, ambushed = combat(u, t) 评估攻击收益。"
+  ],
+  "confidence": "high"
+ },
+ "live_ai.guarded": {
+  "summary": "算一条战线上哪些目标被守护单位挡住（不能直接打）。",
+  "params": {
+   "line": "战线上的单位列表，如 sim.side[e]['front'] 或 ['support']",
+   "hq": "支援线时传该方指挥部对象（它在支援线占一格）；前线传 None"
+  },
+  "returns": "set：被守护目标的 id(对象) 值，指挥部用字符串 'HQ'。",
+  "notes": [
+   "注意集合里装的是 Python 的 id(c)，不是 c.id：判断要写 id(u) in guarded(line, hq)。",
+   "守护只守相邻左右格；守护单位自己不被守护。",
+   "格子号缺失或重复时保守处理：整条线的非守护单位和指挥部都算被守护。",
+   "火炮和轰炸机无视守护，这里不处理，由 attack_targets 处理。"
+  ],
+  "use_for": [
+   "deck.py 里判断某个单位或总部是否被挡，决定要不要优先清守护。"
+  ],
+  "examples": [
+   "deck_britain_stranglehold.py：id(u) in guarded(line, None if in_front else my['hq'])。",
+   "deck_japan_legion.py：shielded 判断。"
+  ],
+  "confidence": "high"
+ },
+ "planner.enemy_engine_v": {
+  "summary": "敌方单位除攻防之外的额外清除价值（持续效果、光环、改规则、奋战火炮飞机等难挡的输出）。",
+  "params": {
+   "u": "敌方单位"
+  },
+  "returns": "float，通常 0~3.5，奋战和大口径火炮可再叠加。",
+  "notes": [
+   "按卡面英文文字正则匹配，是粗估；缓存在卡名上。",
+   "被压制或被抑制的单位在 unit_value 里不计这项，直接调用时不会自动排除。",
+   "只读。"
+  ],
+  "use_for": [
+   "deck.py 里挑清场目标：enemy_engine_v(x) >= 1.5 的优先清，或弹回时避开这类引擎单位的对面价值。"
+  ],
+  "examples": [
+   "deck_britain_stranglehold.py：多处用阈值 1.0 / 1.5 判定该清哪些。",
+   "deck_japan_air.py：enemy_engine_v(u) >= 1.0 判定重点目标。"
+  ],
+  "confidence": "high"
+ },
+ "planner.hq_value": {
+  "summary": "指挥部血量的价值：血越低每点越值钱（10 点以内每点 1 分，之上每点 0.5 分）。",
+  "params": {
+   "h": "指挥部血量（数字，不是对象）"
+  },
+  "returns": "float。",
+  "notes": [
+   "传的是血量数字，不是 SC 对象：hq_value(sim.side[s]['hq'].df)。",
+   "评估里 W['my_hq'] 和 W['en_hq'] 乘它。"
+  ],
+  "use_for": [
+   "deck.py：给直击总部的效果估收益：W['en_hq'] * (hq_value(e) - hq_value(e - n))。"
+  ],
+  "examples": [
+   "deck_germany_ramp.py：算对敌总部伤害的价值差。"
+  ],
+  "confidence": "high"
+ },
+ "planner.threat": {
+  "summary": "估计敌方下回合最多能对我方指挥部造成多少伤害。",
+  "params": {
+   "sim": "Sim 局面（从 me 的视角：我方是 sim.me）"
+  },
+  "returns": "float/int 伤害点数。",
+  "notes": [
+   "只算 sim.me 的总部受威胁，不能用来估敌方总部。",
+   "考虑敌方手牌里已知的闪击/指令直伤、可用指挥点预算、守护、烟幕、减伤和部分反制。",
+   "每次调用重算，较耗时；ctx['T'] 是回合开始时算好的值，不随模拟变化。",
+   "模拟中途局面变了，想看变化后的威胁要对改完的 sim 副本再调。",
+   "只读。"
+  ],
+  "use_for": [
+   "deck.py：eval_extra 里扣漏伤分：v -= LEAK_V * planner.threat(sim)。",
+   "判断移除某单位后下回合能不能保命：对 sim.clone() 删除后再调 threat。"
+  ],
+  "examples": [
+   "deck_britain_commonwealth.py / deck_britain_firewall.py：eval_extra 里扣 threat。",
+   "deck_britain_stranglehold.py：_saves_me 比较拿掉前后威胁。"
+  ],
+  "confidence": "high"
+ },
+ "research_v.big_hitter": {
+  "summary": "我方有没有马上能对敌方总部造成大伤害的单位（当回合还能攻击且攻击够高）。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "我方 side 键",
+   "need": "攻击力门槛，缺省 min(6, 敌总部血)"
+  },
+  "returns": "bool。",
+  "notes": [
+   "要求单位没被压制、不是不能攻击、行动费打得起、不是刚部署的（有闪击除外）。",
+   "只读。",
+   "不看总部是否被守护挡住。"
+  ],
+  "use_for": [
+   "日本卡组：给氧气鱼雷、长枪这类‘清路’牌留牌估值：2.5 if big_hitter(sim, c.side) else 1.0。"
+  ],
+  "examples": [
+   "deck_japan_air.py / deck_japan_burst.py / deck_japan_legion.py：long_lance 的 hold。"
+  ],
+  "confidence": "high"
+ },
+ "research_v.manhattan_v": {
+  "summary": "曼哈顿计划（6 费：所有敌方单位和总部受 6 点伤害）的留牌价值。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "持牌一方",
+   "ctx": "planner.make_ctx 的上下文（这个函数暂不读）"
+  },
+  "returns": "float：基础 2.0 + 每个能打死的敌方单位 1.5（最多 5 个）+ 打伤的 0.5（最多 3）+ 斩杀加成（总部<=6 加 4，<=12 加 2.5）。",
+  "notes": [
+   "写进 deck.py 的 HOLD 表：E_ + 'manhattan_project': lambda sim,c,ctx: manhattan_v(sim, c.side, ctx)。",
+   "只读。"
+  ],
+  "use_for": [
+   "美国卡组给曼哈顿计划写 hold。"
+  ],
+  "examples": [
+   "deck_usa_assault.py / deck_usa_ramp.py。"
+  ],
+  "confidence": "high"
+ },
+ "research_v.penicillin_v": {
+  "summary": "青霉素（0 费：我方单位和总部 +6 防、抽 4）的留牌价值。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "持牌一方",
+   "ctx": "上下文，读 ctx['H']（我方总部血）"
+  },
+  "returns": "float，缺牌（手牌<=2）或总部血<=10 时变高，牌库不足 4 张会扣。",
+  "notes": [
+   "要传 ctx，且 ctx 必须是 make_ctx 生成的（含 'H'）。",
+   "只读。"
+  ],
+  "use_for": [
+   "美国卡组给青霉素写 hold。"
+  ],
+  "examples": [
+   "deck_usa_assault.py / deck_usa_ramp.py。"
+  ],
+  "confidence": "high"
+ },
+ "research_v.balloon_v": {
+  "summary": "气球炸弹（0 费压制全部敌方单位）已在手里时的留牌价值，故意给很低，让 AI 遇险时当回合就打掉。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "持牌一方",
+   "ctx": "上下文（暂不读）"
+  },
+  "returns": "float：没有可压制的敌方单位 0.2，否则 0.4+0.1*min(4, 数量)。",
+  "notes": [
+   "留牌价值低，是为了打出价值大于留着；别当成这张牌不重要。",
+   "只读。"
+  ],
+  "use_for": [
+   "日本研发卡组给 balloon_bombs 写 hold。"
+  ],
+  "examples": [
+   "deck_japan_air.py / deck_japan_burst.py / deck_japan_legion.py。"
+  ],
+  "confidence": "high"
+ },
+ "research_v.torpedo_danger": {
+  "summary": "日本研发第二层是否到了必须放弃研发、改拿氧气鱼雷救急的紧急程度。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "我方 side 键（暂不读）",
+   "ctx": "上下文，读 ctx['T'] 和 ctx['H']"
+  },
+  "returns": "bool：T>=H，或 H<=12 且 T>=7，或 T>=12。",
+  "notes": [
+   "ctx['T'] 是 make_ctx 估的敌方下回合威胁，ctx['H'] 是我方总部血。",
+   "只读。"
+  ],
+  "use_for": [
+   "deck.py 的 allow_option：研发选项里决定可不可以拿鱼雷。"
+  ],
+  "examples": [
+   "deck_japan_air.py / deck_japan_burst.py / deck_japan_legion.py：allow_option 里 k==1 or torpedo_danger or big_hitter。"
+  ],
+  "confidence": "high"
+ },
+ "research_v.imperial_no2_v": {
+  "summary": "皇国二号兵器（12 费，牌库顶塞 4 张 0 费橘花）的留牌价值。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "持牌一方",
+   "ctx": "上下文（暂不读）"
+  },
+  "returns": "float：我方指挥点槽上限 <10 时 3.0，否则 7.5（槽上限>=12 时 9.0）。",
+  "notes": [
+   "留手价值必须低于打出价值（cards_japan 里打出按 gain 12.0 算），否则 AI 永远不打。",
+   "只读。"
+  ],
+  "use_for": [
+   "日本研发卡组给 imperial_weapon_no_2 写 hold。"
+  ],
+  "examples": [
+   "deck_japan_air.py / deck_japan_burst.py / deck_japan_legion.py。"
+  ],
+  "confidence": "high"
+ },
+ "research_v.chain_hold": {
+  "summary": "研发牌留在手里的价值：沿研发链往下，取各选项最终能换到的产物价值的最大值，再扣还要花的研发费用。",
+  "params": {
+   "sim": "Sim 局面",
+   "c": "研发牌（手牌里的那张，须带 products 的 play 钩子）",
+   "ctx": "上下文",
+   "hold": "卡组自己的 hold(sim, card, ctx) 函数，用来估终点产物",
+   "allow_option": "卡组的 allow_option(sim, c, t, k, ctx)，用来排除不想走的分支；可省略",
+   "_depth": "内部递归深度，别传"
+  },
+  "returns": "float；不是研发牌或链太深时返回 0.3。",
+  "notes": [
+   "研发牌的 play 要用 effects.research(a, b, n_b) 注册，否则读不到 products。",
+   "要在 deck.py 里把它放进 hold 里调用：对每张研发牌 return research_v.chain_hold(sim, c, ctx, hold, allow_option)。",
+   "不改 sim。内部用 SC.new 造产物卡，让 hold 估值。",
+   "递归最多 3 层；每层扣 0.25 × 费用，所以闲费足够时会推进研发。"
+  ],
+  "use_for": [
+   "任何带研发链的卡组（英、美、日、苏、德）的 hold：对研发牌直接转它。"
+  ],
+  "examples": [
+   "deck_britain_firewall.py / deck_britain_meteor.py / deck_japan_air.py / deck_usa_ramp.py / deck_soviet_control.py 等十多套都这样写。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.AIR": {
+  "summary": "空军单位类型元组 ('fighter', 'bomber')。",
+  "returns": "('fighter','bomber')：type 字段的取值。",
+  "notes": [
+   "火炮 artillery 不在里面，但和空军一样能攻击任意战线。"
+  ],
+  "use_for": [
+   "判断 u.type in AIR。"
+  ],
+  "examples": [
+   "sim_rules 内部判断伏击和反击。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.DRAW_V": {
+  "summary": "缺牌时抽 1 张牌的基准价值，值 2.0。",
+  "returns": "2.0（分）：评估里每张牌约 2 分，一点指挥点约 0.8 分。",
+  "notes": [
+   "实际抽牌的边际价值随手牌数递减，见 R.draw 内部 draw_value；对方抽牌固定按它算。",
+   "评估里手牌会爆时按 DRAW_V + 0.5 + BURN_V 扣分。"
+  ],
+  "use_for": [
+   "写 hold/persist 时的量纲参照：新增一张可抽到的牌大约值这个数。"
+  ],
+  "examples": [
+   "planner.evaluate 算爆牌惩罚。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.FRONT_MAX": {
+  "summary": "前线总容量上限常量，值 5（双方共用）。",
+  "returns": "5。",
+  "notes": [
+   "黑王子在场时用 card_rules.front_max(sim, FRONT_MAX) 压到 2。"
+  ],
+  "use_for": [
+   "算前线空位：R.FRONT_MAX - 两边 front 单位总数。"
+  ],
+  "examples": [
+   "cards_soviet.py：R.FRONT_MAX 传进 front_max。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.SUPPORT_MAX": {
+  "summary": "每方支援线单位上限常量，值 4（不含指挥部）。",
+  "returns": "4。",
+  "notes": [
+   "己方还要减 sim.extra_sup（快照里没反映的刚部署占位）；sim.sup_count() 已经算好。"
+  ],
+  "use_for": [
+   "deck.py：判断支援线满没满：sim.sup_count() >= R.SUPPORT_MAX。"
+  ],
+  "examples": [
+   "deck_britain_air.py：from sim import SUPPORT_MAX。",
+   "cards_soviet.py：夺取单位前判断。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.HAND_MAX": {
+  "summary": "手牌上限常量，值 9。",
+  "returns": "9：挑战模式 AI 方可能更高（memo['hand_bonus']），所以别直接拿它算空位，用 hand_room。",
+  "notes": [
+   "超出手牌上限的抽牌和加牌直接丢弃（爆牌）。"
+  ],
+  "use_for": [
+   "一般不直接用，用 R.hand_room(sim, side)。"
+  ],
+  "examples": [
+   "R.hand_room 内部。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.UNKNOWN": {
+  "summary": "未知牌的占位卡名，值 '?'。",
+  "returns": "'?'。",
+  "notes": [
+   "同 sim.UNKNOWN：模拟里新抽到的牌和对方手牌的名字，没有类型和费用；hold/allow 里遇到要跳过。"
+  ],
+  "use_for": [
+   "遍历手牌估值时过滤 c.name == UNKNOWN。"
+  ],
+  "examples": [
+   "planner.evaluate 对手牌求 hold 时跳过。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.UNIT_TYPES": {
+  "summary": "能部署的单位类型元组：步兵、坦克、反坦克、坦克歼击车、防空、火炮、轰炸机、战斗机。",
+  "returns": "('infantry','tank','antitank','tankdestroyer','antiair','artillery','bomber','fighter')。",
+  "notes": [
+   "order/countermeasure/location 不在里面；反制卡在 SC 里 type 归为 'order'（c.counter 为 True 标记）。"
+  ],
+  "use_for": [
+   "判断一张牌是单位牌：c.type in UNIT_TYPES。"
+  ],
+  "examples": [
+   "deck_germany_riddle.py：from sim_rules import UNIT_TYPES。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.hand_room": {
+  "summary": "side 手牌还能放几张（上限减当前手牌，再减已埋下没触发的反制占的位）。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "要查的一方"
+  },
+  "returns": "int，可能 <=0 表示已满。",
+  "notes": [
+   "已埋下的反制仍占手牌位置，这里已扣，所以别用 9 - len(hand) 自己算。",
+   "只读。"
+  ],
+  "use_for": [
+   "hold/allow 里避免抽牌或加牌效果爆牌：R.hand_room(sim, c.side) >= 4 + 1 才打抽 4 的牌（打出这张腾出 1 格）。"
+  ],
+  "examples": [
+   "deck_germany_panzer.py / deck_soviet_ch.py / deck_japan_legion.py / deck_britain_meteor.py 等。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.draw": {
+  "summary": "side 抽 n 张未知牌，会触发抽牌联动、爆牌记分和疲惫伤害，并给模拟记抽牌价值。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "抽牌的一方",
+   "n": "张数，缺省 1"
+  },
+  "returns": "无。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用；hold/persist 估值里别调。",
+   "牌库张数已知时抽空改为受疲惫伤害。",
+   "手牌满了抽到的牌爆掉，按 deck.py 的 BURN_V 扣分（缺省 1.0）；对方爆牌按 ENEMY_BURN_V，对方抽到按 ENEMY_DRAW_V（缺省都是 0）。",
+   "抽到的是未知牌（卡名 '?'），内容在模拟里不知道。"
+  ],
+  "use_for": [
+   "cards.py：抽牌效果：R.draw(sim, c.side, 2)。让对方抽牌传 other(c.side)。"
+  ],
+  "examples": [
+   "cards_neutral.py：play=lambda sim,c,t,k: R.draw(sim, c.side, 1)；几乎所有 cards_*.py。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.add_hand": {
+  "summary": "往 side 手牌加一张牌；手牌满了丢弃并按 BURN_V 扣分。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "接牌一方",
+   "name": "内部卡名",
+   "cid": "回手的原卡 id；不给则是新生成的牌（新 id 为负）"
+  },
+  "returns": "新卡对象；加不进去时 None。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用。",
+   "返回值可能是 None，用前要判。",
+   "新牌放在手牌最右。"
+  ],
+  "use_for": [
+   "cards.py：生成牌/研发产物进手牌：R.add_hand(sim, c.side, P + 'x')。"
+  ],
+  "examples": [
+   "cards_britain.py / cards_japan.py 的研发和生成牌效果。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.add_deck": {
+  "summary": "往 side 牌库塞 n 张牌（最后的仪式、解放的抵抗等）。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "牌库所属方",
+   "n": "张数"
+  },
+  "returns": "无。",
+  "notes": [
+   "只增加牌库张数记录（sim.deck_n 和 sim.deck_add），不知道具体是什么牌；价值要自己用 gain 记。",
+   "塞给对方就传 other(c.side)。",
+   "会改 sim。"
+  ],
+  "use_for": [
+   "cards.py：洗入牌库类效果：R.add_deck(sim, c.side, 8)，再 gain 估它之后能抽到几张。"
+  ],
+  "examples": [
+   "cards_japan.py 的 last_rites 塞 8 张神风；cards_france.py 塞给对方。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.damage": {
+  "summary": "对单位或指挥部造成 n 点伤害：先扣减伤和重甲，再处理总部保底、皇家阿尔斯特代挡，血量归零自动消灭单位。",
+  "params": {
+   "sim": "Sim 局面",
+   "t": "目标（单位或指挥部）",
+   "n": "伤害点数",
+   "src_side": "伤害来源一方",
+   "by_unit": "是否由单位战斗造成（重甲只减单位造成的）",
+   "pierce": "True = 卡牌效果触发的战斗，无视重甲"
+  },
+  "returns": "实际造成的伤害（被减到 0 时返回 0）。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用；hold/persist 里算期望伤害别调。",
+   "指令/部署效果伤害 by_unit 保持 False（缺省），不吃重甲。",
+   "目标死亡会触发亡计等钩子。",
+   "src_side 写施放方 c.side，减伤光环要用它。"
+  ],
+  "use_for": [
+   "cards.py：直接伤害效果：R.damage(sim, x, 3, c.side)；打总部：R.damage(sim, sim.side[e]['hq'], 1, c.side)。"
+  ],
+  "examples": [
+   "cards_britain.py 的 anzac_spirit / bombing_raid；cards_japan.py 的 kamikaze。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.destroy": {
+  "summary": "把单位从场上消灭（触发亡计），或 removed=True 时按‘移除’处理（不算消灭、不触发亡计）。",
+  "params": {
+   "sim": "Sim 局面",
+   "u": "场上单位",
+   "removed": "True = 移除，不触发亡计"
+  },
+  "returns": "bool：找到并移除了单位为 True，单位不在场上为 False。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用。",
+   "‘消灭’和‘移除’在卡面上区别很大（亡计、流星/神风自毁），按卡面选。",
+   "deck.py 里想预判消灭后的局面，要在 sim.clone() 上调，别改原 sim。"
+  ],
+  "use_for": [
+   "cards.py：消灭效果：R.destroy(sim, x)；移除效果 R.destroy(sim, x, removed=True)。",
+   "deck.py：在 clone 里假设移除某单位，看威胁降多少。"
+  ],
+  "examples": [
+   "cards_finland.py 等大量 cards_*.py；deck_britain_stranglehold.py 在克隆局面里 destroy(…, removed=True) 评估。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.fight": {
+  "summary": "单位战斗结算：双方互相造成伤害，含伏击、冲击、火炮不被反击、减伤光环，并触发造成伤害和存活后的钩子。",
+  "params": {
+   "sim": "Sim 局面",
+   "a": "攻击方",
+   "t": "被攻击方；指挥部也可以，指挥部不反击",
+   "effect": "True = 卡牌效果触发的‘与目标战斗’（Hs129 部署、倾斜装甲），双方都无视重甲"
+  },
+  "returns": "无，结果直接改 sim。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用。",
+   "只算战斗本身，不检查行动费、站位、守护，也不记录攻击次数。",
+   "如果目标有‘被攻击时撤退’钩子（BM-13N），这次攻击不结算。",
+   "只想知道结果不想改局面时用 live_ai.combat。"
+  ],
+  "use_for": [
+   "cards.py：‘与目标战斗’类部署效果：R.fight(sim, source, target, effect=True)。"
+  ],
+  "examples": [
+   "cards_soviet.py：R.fight(sim, u, x, effect=True)；cards_britain.py 同类。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.gain_slot": {
+  "summary": "给 side 增加（或减少）指挥点槽上限，并按剩余回合折现记分。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "受影响一方",
+   "n": "增加的槽数，缺省 1，可负；总槽限制在 0..24"
+  },
+  "returns": "无。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用。",
+   "价值按 sim.ctx 里的 R_slot 和 slot_v 折算（deck.py 可通过 SLOT_R、SLOT_V 调）。",
+   "槽自然涨到 12，所以 12 以上的永久加槽才更值钱。",
+   "减对方的槽传 other(c.side) 和负数。"
+  ],
+  "use_for": [
+   "cards.py：加费类指令：R.gain_slot(sim, c.side, 2)。"
+  ],
+  "examples": [
+   "cards_usa.py：gain_slot(sim, c.side, 1)；cards_britain.py 的 anzac_spirit 加 2。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.legal": {
+  "summary": "me 方当前可做的全部动作列表（部署、打指令、移动、攻击）。",
+  "params": {
+   "sim": "Sim 局面（动作都是 sim.me 方的）"
+  },
+  "returns": "list，元素是元组：('deploy', 卡, 目标id, 0) / ('play', 卡, 目标id, 抉择序号) / ('move', 单位) / ('attack', 单位, 目标或None)；攻击目标 None 表示打总部。",
+  "notes": [
+   "会走 deck.py 的 allow / allow_option / allow_attack / allow_move，所以在这些钩子里调 legal 要小心递归。",
+   "只读，不改 sim；常配 sim.clone() 之后 R.apply 试走。",
+   "只给 sim.me 方，不能用来列敌方动作。"
+  ],
+  "use_for": [
+   "deck.py：在克隆局面里枚举还能做什么，评估某个动作能不能凑出斩杀（扫所有 attack 目标为 None 的动作加总攻击）。"
+  ],
+  "examples": [
+   "deck_britain_stranglehold.py：在 s2 上 for a in R.legal(s2) 找打总部的攻击者。"
+  ],
+  "confidence": "medium"
+ },
+ "sim_rules.place": {
+  "summary": "把单位放到 side 的指定战线末尾（格子号取该线最大号加 1），并更新它的 loc 和 side。",
+  "params": {
+   "sim": "Sim 局面",
+   "side": "放到哪一方",
+   "u": "单位对象",
+   "line": "'support' 或 'front'"
+  },
+  "returns": "无。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用。",
+   "只负责加进去，不会从原来的战线移除：要先 sim.side[x.side][旧线].remove(u)，否则会重复。",
+   "不检查上限；上限自己判（支援线 SUPPORT_MAX 减 extra_sup，前线双方共 FRONT_MAX）。",
+   "不触发进入战场钩子，想要刷新单位用 effects.spawn。"
+  ],
+  "use_for": [
+   "cards.py：夺取/转移单位到己方战线。"
+  ],
+  "examples": [
+   "cards_soviet.py：先从敌方线 remove，再 R.place(sim, me, x, 'support')。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.retreat": {
+  "summary": "前线单位撤退到支援线；支援线满则回到拥有者手牌（手牌也满则丢弃）。",
+  "params": {
+   "sim": "Sim 局面",
+   "u": "要撤退的单位（必须在前线，不在前线什么也不做）"
+  },
+  "returns": "无。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用。",
+   "回手会重置状态，并按卡面数值给拥有者记一半单位价值的收益（对方能再打出来）。",
+   "支援线上的单位不能撤退。"
+  ],
+  "use_for": [
+   "cards.py：拖延、逼退类指令：R.retreat(sim, x)。"
+  ],
+  "examples": [
+   "cards_france.py / cards_usa.py / cards_britain.py / cards_japan.py。"
+  ],
+  "confidence": "high"
+ },
+ "sim_rules.to_hand": {
+  "summary": "场上单位回到拥有者手牌（同一张牌，数值按卡面重置），不算消灭，不触发亡计。",
+  "params": {
+   "sim": "Sim 局面",
+   "u": "场上单位（前线或支援线）"
+  },
+  "returns": "回手后的卡对象；手牌满被丢弃或单位不在场返回 None。",
+  "notes": [
+   "会改 sim，只该在 cards.py 钩子里用。",
+   "回手价值（对敌方是白送一次部署）要自己用 card_rules.bounce_value 或 friendly_reuse_value 记 gain。",
+   "返回值可能是 None。"
+  ],
+  "use_for": [
+   "cards.py：回手类效果：h = R.to_hand(sim, x)。"
+  ],
+  "examples": [
+   "cards_germany.py：R.to_hand(sim, x)。"
+  ],
+  "confidence": "high"
+ }
+}

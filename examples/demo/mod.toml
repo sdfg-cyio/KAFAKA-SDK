@@ -1,0 +1,6 @@
+id = "demo"
+name = "KAFAKA 示例 mod"
+version = "0.1.0"
+author = "KAFAKA"
+kafaka = "2.6"
+description = "三档效果各一张：原语序列的指令卡、沿用底板效果加自制卡图的指令卡、改数值的单位卡。"

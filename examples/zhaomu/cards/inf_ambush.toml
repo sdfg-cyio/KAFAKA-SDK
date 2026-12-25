@@ -1,0 +1,9 @@
+name = "inf_ambush"
+base = "Japan/CallToArms/events/card_event_raiding_group"
+kredits = 0
+tags = ["autoplay"]
+title_zh = "伏击步兵"
+title_en = "AMBUSH INFANTRY"
+text_zh = "使用。将 1 张“姬路联队”加入手牌，使其获得伏击。"
+text_en = "Autoplay. Add a Himeji Regiment to your hand. Give it Ambush."
+effect = "kc:spawn_hand=card_unit_himeji_regiment;give=ambush"

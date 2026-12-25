@@ -1,0 +1,6 @@
+{
+  "turn": 5,
+  "left": {"hq": 12, "kredits": 1, "hand": ["card_unit_type_93"], "front": ["card_unit_15th_cavalry_regiment"]},
+  "right": {"hq": 3},
+  "expect": {"card": "card_unit_type_93"}
+}

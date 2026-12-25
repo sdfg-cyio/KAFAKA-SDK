@@ -1,0 +1,522 @@
+{
+  "DrawCardsFromDeckBySide": {
+    "summary": "从指定阵营卡组顶连续抽 numCards 张牌（逐张调用 DrawTopCardFromDeck），牌进入手牌。",
+    "params": {
+      "instigatorID": "引发者卡 ID，一般填 self.cardID，用于日志、动画和触发判定。",
+      "side": "抽哪一方的卡组。填 self.side=抽自己的牌；填敌方 side（先 GetOppositeSide）= 默认让敌方抽牌。卡组空时对该 side 施加疲劳伤害（ApplyFatigueDamage）。",
+      "numCards": "抽牌张数，循环 1..numCards；卡组抽空即停，返回数组只含实际抽到的牌。",
+      "cardSeen": "抽到的牌是否对玩家标记为已见/展示（NotifyCardsSeen）。false=普通抽牌（官卡 251 次全是 false）；true=抽到的牌被标记为 seen、让对手也看到是什么牌，官卡无人使用。",
+      "OpponentDraw": "true=从 side 的卡组抽，但牌进入对方（side 的另一方）手牌，即「偷抽」；false=牌进入 side 自己手牌。实现：handSide = OpponentDraw ? 对方 : side。官卡仅 Bf 109 G FI 一张用 true（side=敌方，牌组=敌方，手牌=我方：从敌方卡组抽 1 张）。",
+      "cardsIDs": "输出：实际抽到的牌的 cardID 数组；一张都没抽到（卡组为空）时为空数组。",
+      "drawDelay": "每张牌抽牌动画的延迟（秒），官卡几乎全填 0.4，照抄即可。"
+    },
+    "returns": "实际抽到的牌的 ID 数组，可接 Array_Get 取第 0 张后对其改花费、加标签等。",
+    "notes": [
+      "手牌满时的行为未在本函数体现，由 DrawTopCardFromDeck 处理（一般是烧牌）。",
+      "卡组空时触发疲劳伤害，不是静默跳过。",
+      "OpponentDraw=true 时 side 是牌库所属方、不是收牌方；别把 side 填成自己再期望抽到敌牌。",
+      "抽牌会触发 OnCardDrawnFromDeck 等钩子。"
+    ],
+    "use_for": ["抽 N 张牌", "友方回合开始时抽 1 张牌", "从敌方卡组抽 1 张牌（OpponentDraw=true）", "迫使敌方抽牌"],
+    "examples": [
+      "lend_lease：抽 4 张牌：DrawCardsFromDeckBySide(self.cardID, self.side, 4, false, false, L:cardsIDs, 0.4)",
+      "card_unit_me_bf_109_fin：攻击敌方总部时从敌方卡组抽 1 张：DrawCardsFromDeckBySide(self.cardID, 敌方side, 1, false, true, L:cardsIDs, 0.4)"
+    ],
+    "confidence": "high",
+    "evidence": "BP_CardFunctions 实现 + DrawTopCardFromDeck 的 handSide 选择 + 251 次用量 + Bf109 FI 卡面。"
+  },
+  "GetDeckByside": {
+    "summary": "取某一方卡组的当前内容，返回 cardID 数组（下标 0 = 卡组顶）。",
+    "params": {
+      "side": "查哪一方的卡组。self.side=己方卡组；敌方 side（GetOppositeSide）=敌方卡组，同样能读。",
+      "deckCardIDs": "输出：卡组里所有牌的 cardID 数组，下标 0 为牌库顶（IsTopDeckNavy 和 selectCardToDraw 都用 [0] 当顶牌）。"
+    },
+    "returns": "卡组 ID 数组；常接 GetCardFromID 转成卡对象，或取长度（卡组每有 10 张牌）、取随机一张等。",
+    "notes": ["返回的是 ID 不是卡对象，需 GetCardFromID 转换。", "卡组空则数组为空，取 [0] 前要判长度。"],
+    "use_for": ["按卡组张数计数", "检查卡组顶/卡组里的牌并给它们改花费、加标签", "随机取卡组里一张牌（配 DrawSpecificCardFromDeckBySide）"],
+    "examples": [
+      "lovat_scouts：卡组顶的牌算作海军：GetDeckByside(self.side, L:deckCardIDs)",
+      "4th_alpini_regiment：友方卡组每有 10 张牌加 1 张：GetDeckByside(self.side, L:deckCardIDs) 后取长度"
+    ],
+    "confidence": "high",
+    "evidence": "实现及 IsTopDeckNavy/selectCardToDraw 的用法、卡面。"
+  },
+  "DrawSpecificCardFromDeckBySide": {
+    "summary": "把卡组里指定 cardID 的那张牌移到卡组顶并立即抽到手（若不在卡组则什么都不做）。",
+    "params": {
+      "instigatorID": "引发者卡 ID，一般 self.cardID。",
+      "cardID": "要抽的牌的 cardID，必须已在 side 的卡组里（Array_Contains 检查，不在则静默无效）。常见写法：self.cardID（自己抽自己，OnStartOfTurn/弃牌触发）、或随机取到的卡组牌的 ID。",
+      "side": "该牌所在的卡组所属方，应与牌的 side 一致；官卡全填 self.side。填敌方只是从敌方卡组抽，牌进入敌方手牌（实现里 OpponentDraw 固定为 false）。",
+      "cardSeen": "抽到后是否标记为已见。false=普通；true=标记已见（官卡 6 次，多是『抽取此牌』的自抽卡，如 m4a1、front_and_homeland，让牌面公开）。"
+    },
+    "returns": "",
+    "notes": ["实现：先 RemoveCardFromDeckBySide 再 AddCardToDeckBySide 放顶，再 DrawTopCardFromDeck，延迟固定 0.4。", "牌不在卡组时静默失败，没有输出参数告知。", "常和 GetRandomCard（从 GetDeckByside 结果里随机）配合做『抽 1 张某类牌』。"],
+    "use_for": ["抽取此牌（自己从卡组抽到手）", "从卡组抽 1 张指定类型的牌（先筛后抽）", "第 N 回合抽取"],
+    "examples": [
+      "m4a1：友方因敌方弃牌时抽取此牌：DrawSpecificCardFromDeckBySide(self.cardID, self.cardID, self.side, true)（OnOtherCardDiscarded）",
+      "front_and_homeland：第四回合抽取：DrawSpecificCardFromDeckBySide(self.cardID, self.cardID, self.side, true)（OnStartOfTurn）"
+    ],
+    "confidence": "high",
+    "evidence": "实现反汇编完整，卡面印证。"
+  },
+  "selectCardToDraw": {
+    "summary": "弹出选牌界面（开发/发现 Discover 或 卡组顶三选一 Scry）；玩家选定后系统自动把所选牌加入手牌并回调本卡的 OnHandTargetSelected。",
+    "params": {
+      "cardSelectingCardToDraw": "发起选牌的卡 ID，填 self.cardID。候选池由这张卡的 GetChooseSpawnCards 钩子/函数提供。",
+      "selectFromTopOfDeck": "false=开发/发现：候选来自本卡的 GetChooseSpawnCards（卡里定义的候选卡名表），选中的新牌被生成进手牌（经 OnHandTargetSelected 回调）；true=窥探卡组：取卡组顶中通过本卡 FilterCardsToScry 的前 3 张，让玩家选 1 张抽取，其余置于卡组底（战利品、三号坦克 H 型）。",
+      "isEffect": "false=普通打出卡，手牌满时本次选牌直接取消（不触发）；true=作为效果（天气/预报类），手牌满也继续弹窗。官卡仅天气预报类 3 张为 true。",
+      "drawnCardID": "输出：选牌结果 ID。实现里多数路径直接置 0（选牌是异步的），真正的选择结果走 OnHandTargetSelected 钩子，不要依赖该输出。"
+    },
+    "returns": "drawnCardID 基本为 0，结果通过 OnHandTargetSelected(handTargetCardID, ...) 回调拿到。",
+    "notes": [
+      "候选来源：非 selectFromTopOfDeck 时调 self.GetChooseSpawnCards(cards, markAsSeen, keepOrder)，卡里自己定义候选列表；markAsSeen=true 时前三张标记 seen；keepOrder=false 时先对候选洗牌；取前 3 张（最多 3 个选项）。",
+      "候选只有 1 张时不弹窗，直接 DrawSpecificCardFromDeckBySide 并回调 OnHandTargetSelected；候选 0 张什么也不发生。",
+      "selectFromTopOfDeck=true 时需要卡里实现 FilterCardsToScry 来筛卡组顶范围（如只选单位）。",
+      "用 selectCardToDraw 的卡，必须同时实现 GetChooseSpawnCards（开发）或 FilterCardsToScry（窥探）以及 OnHandTargetSelected。"
+    ],
+    "use_for": ["开发 1 张英国或美国轰炸机（三选一生成到手）", "从卡组顶 3 张牌中选 1 张抽取，其余置底", "天气预报三选一（晴/雨/暴风）"],
+    "examples": [
+      "ingenuity：开发 1 张轰炸机：selectCardToDraw(self.cardID, false, false, L:drawnCardID)",
+      "card_unit_panzer_iii_h：从卡组顶 3 张选 1 抽取：selectCardToDraw(self.cardID, true, false, L:drawnCardID)",
+      "card_event_rain1_mist：天气牌候选，isEffect=true：selectCardToDraw(self.cardID, false, true, ...)"
+    ],
+    "confidence": "medium",
+    "evidence": "实现完整读过（含 GetChooseSpawnCards 调用、候选 3 张上限、FilterCardsToScry）；isEffect 的细节由手牌满判断反推，通过天气牌卡名印证。"
+  },
+  "SpawnCardInDeckBySide": {
+    "summary": "创建 numberOfCards 张指定卡名的新牌并放入某方卡组（可洗入、置顶/置底或随机位置）。",
+    "params": {
+      "side": "放进谁的卡组。self.side=己方；敌方 side=塞进敌方卡组（解放、武装抵抗：把『抵抗』加入敌方卡组）。",
+      "card_name": "要生成的卡内部名（Name），形如 card_event_xxx / card_unit_xxx。",
+      "spawnerID": "生成者卡 ID，填 self.cardID；必须大于 0，否则整个函数不执行。",
+      "numberOfCards": "生成张数。",
+      "salvageFaction": "收缴阵营，byte；0 = 不是收缴牌（官卡 27/27 次填 0）。非 0 才标记为被收缴来的牌（未确认其他值）。",
+      "HideFromOpponent": "true=动画上对对手隐藏该牌（不展示加入卡组的是什么）；false=公开展示。官卡仅 1 次 true（随机生成卡加入卡组）。",
+      "bottom": "true=放卡组底；false=放卡组顶（AddCardToDeckBySide 的 atTop = not bottom）。官卡全为 false。",
+      "shuffle": "true=生成后调用 ShuffleDeckBySide 洗整个卡组（『洗入卡组』）；false=按 bottom/RandomWithoutShuffle 放置，不洗。",
+      "SkipDrawAnimation": "true=跳过入组动画。官卡全 false。",
+      "RandomWithoutShuffle": "true=不洗牌，但把新牌插到卡组的随机位置（不改变其他牌顺序）；false=插到顶/底。shuffle=true 时通常不需要再设。",
+      "spawnedCardIDs": "输出：新生成牌的 cardID 数组。"
+    },
+    "returns": "新生成牌的 ID 数组（可对其改花费、加标签）。",
+    "notes": [
+      "卡面『洗入卡组』= shuffle=true（14 次）；『加入卡组/随机位置』= RandomWithoutShuffle=true（8 次，如『抵抗』）；两个都 false = 置于卡组顶。",
+      "shuffle=true 内部调用 ShuffleDeckBySide(skipSubAction=true)，不会重复触发 OnDeckShuffled，所以卡里再写 ShuffleDeckBySide 会重复洗。",
+      "常见后接 DrawCardsFromDeckBySide 做『洗入后抽』。"
+    ],
+    "use_for": ["将 N 张『某卡』洗入卡组", "将『抵抗』加入敌方卡组（填敌方 side）", "将 1 张牌放卡组顶/底"],
+    "examples": [
+      "last_rites：将 8 张神风特攻队洗入卡组：SpawnCardInDeckBySide(self.side, card_event_kamikaze, self.cardID, 8, 0, false, false, true, false, false, L:ids)",
+      "arming_resistance：将若干张『抵抗』加入敌方卡组：SpawnCardInDeckBySide(敌方side, card_event_resistance_new, self.cardID, N, 0, false, false, false, false, true, L:ids)",
+      "liberation：将 3 张抵抗加入敌方卡组（填敌方 side）"
+    ],
+    "confidence": "high",
+    "evidence": "实现反汇编、AddCardToDeckBySide 参数推导、多张卡面。"
+  },
+  "MoveCardToTopOfOwnersDeck": {
+    "summary": "把指定的一张牌（来自手牌或战场）移到其所有者卡组的指定位置（positionFromTop，0=最顶）。",
+    "params": {
+      "cardID": "要移动的牌的 ID；常是 handTargetCardID（选手牌后）或 targetCard.self.cardID（选战场单位）。",
+      "instigatorID": "引发者卡 ID，self.cardID。",
+      "positionFromTop": "距顶部的位置，0 = 最顶（官卡 21/23 次填 0）。大于 0 则放在第 N 张之后（未确认上限处理）。",
+      "qqq": "输出：恒为 0 的占位值，无意义。"
+    },
+    "returns": "",
+    "notes": ["目标牌回到『其所有者』的卡组，所以对敌方单位用，是回到敌方卡组顶，无需 side 参数。", "实现仅调用 MoveCardToTopOfDeck(cardID, instigator, pos, false)；与 MoveMultiple 版区别是第 4 参数 false（单张动画）。", "常紧跟 ShuffleDeckBySide（官卡 5 次）：先放入再洗，达成『洗入卡组』。"],
+    "use_for": ["将 1 个单位返回其所有者卡组顶", "选择 1 张手牌，将其返回卡组顶", "将 1 个单位洗入其所有者卡组（后接 ShuffleDeckBySide）"],
+    "examples": [
+      "grounded：将 1 个单位返回其所有者卡组顶：MoveCardToTopOfOwnersDeck(targetCard.self.cardID, self.cardID, 0, L:qqq)",
+      "175th_infantry_regiment：选 1 张手牌返回卡组顶：MoveCardToTopOfOwnersDeck(handTargetCardID, self.cardID, 0, L:qqq)（OnHandTargetSelected）"
+    ],
+    "confidence": "high",
+    "evidence": "实现很短但清晰；多张卡面印证。"
+  },
+  "ShuffleDeckBySide": {
+    "summary": "把某一方的卡组随机洗牌。",
+    "params": {
+      "sideToShuffle": "洗哪一方的卡组。self.side=己方；敌方 side=洗敌方卡组。",
+      "skipSubAction": "false=洗牌后触发所有挂了 OnDeckShuffled 的卡（子动作）；true=只洗，不触发 OnDeckShuffled（SpawnCardInDeckBySide 内部这样调用）。官卡手写全是 false。",
+      "instigatorID": "引发者卡 ID，self.cardID，传给 OnDeckShuffled。",
+      "qqq": "输出：Bool，占位无意义。"
+    },
+    "returns": "",
+    "notes": ["卡组为空则直接返回。", "常放在 MoveCardToTopOfOwnersDeck / MoveMultipleCardsToTopOfOwnersDeck 之后，实现『洗入卡组』；也有 SpawnCardInDeckBySide(shuffle=true) 自带洗牌的写法，别重复。", "洗牌后紧接 DrawCardsFromDeckBySide 的组合很常见（重新部署、帝国边境）。"],
+    "use_for": ["将手牌/单位洗入卡组后重新洗牌", "洗乱卡组"],
+    "examples": [
+      "n1k1_kyofu：将 1 张 IJN 御藏号洗入卡组：ShuffleDeckBySide(self.side, false, self.cardID, L:qqq)",
+      "edge_of_the_empire：将所有手牌洗入卡组：MoveMultipleCardsToTopOfOwnersDeck 后 ShuffleDeckBySide(self.side, false, self.cardID, ...)"
+    ],
+    "confidence": "high",
+    "evidence": "实现反汇编。"
+  },
+  "DiscardCardFromDeck": {
+    "summary": "把卡组里指定的一张牌移除（置入弃牌/墓地 location 8），『从卡组顶移除 N 张牌』。",
+    "params": {
+      "cardID": "要从卡组移除的牌的 ID；通常先 GetDeckByside 取 [0] 或遍历得到。必须大于 0 且在卡组/手牌位置（location 1 或 2），否则无效。",
+      "discarderID": "引发者卡 ID，self.cardID，传给 OnAttemptedDiscard。",
+      "skipTriggers": "true=不问 OnAttemptedDiscard（该牌不能阻止被弃）、不触发弃牌相关效果；false=先调目标牌的 OnAttemptedDiscard，若其取消则本次失败（success=false）。注意：官卡 true 6 次、false 5 次，false 时被弃牌自己的『被弃掉时』效果（改为加入支援阵线等）才生效。",
+      "skipVisuals": "true=不播弃牌动画；false=播放。官卡几乎全 false，用于大量弃牌时可省。",
+      "success": "输出：是否成功移除。"
+    },
+    "returns": "success=true 表示牌已移出卡组并进入弃牌区。",
+    "notes": ["名字叫 FromDeck 但实现判断 location 为 1 或 2 之一（卡组位置），实际用于卡组。", "从卡组顶移除 N 张：循环里每次取 GetDeckByside[0]。", "惨胜、阿尔卑斯要塞等用 self.topID（自定义变量）存放卡组顶牌。"],
+    "use_for": ["从卡组顶移除 N 张牌", "移除卡组中某张牌（磨牌）"],
+    "examples": [
+      "alpenfestung：从卡组顶移除 10 张牌：DiscardCardFromDeck(self.topID, self.cardID, false, false, L:success)",
+      "costly_victory：消灭单位后从卡组顶移除等同其攻击力的牌：DiscardCardFromDeck(self.topID, self.cardID, false, false, L:success)"
+    ],
+    "confidence": "medium",
+    "evidence": "实现反汇编；skipTriggers 的效果由 OnAttemptedDiscard 分支推断。"
+  },
+  "Forecast": {
+    "summary": "『预报』：弹出三选一界面，候选固定为晴（card_event_sunny1_blue_sky）、雨（card_event_rain1_mist）、暴风（card_event_storm1_gale）三张天气牌，玩家选 1 张加入手牌。",
+    "params": {
+      "cardTriggeringForecast": "触发预报的卡对象，一般填 self（用其 cardID 作为选牌发起者）。",
+      "qqq": "输出：占位 Int，无意义。"
+    },
+    "returns": "",
+    "notes": ["实现只构造固定三个候选卡名并调 NotifySelectCardToDrawPending(cardID, false, 候选, false)，选中的牌经 OnHandTargetSelected 回调进入手牌。", "和 selectCardToDraw 一样是异步，选择结果在 OnHandTargetSelected 里处理。", "后面常接 JSON_SetBool，用来记录『已预报』状态（官卡 7 次）。"],
+    "use_for": ["部署：预报", "预报。若从手中最左侧使用，伤害更高"],
+    "examples": [
+      "coastwatchers：友方天气牌 -1 花费；部署：预报：Forecast(self, L:qqq)",
+      "raaf_walrus：部署：预报：Forecast(self, L:qqq)"
+    ],
+    "confidence": "high",
+    "evidence": "实现只有三行，候选名可见。"
+  },
+  "MoveMultipleCardsToTopOfOwnersDeck": {
+    "summary": "把一组牌（cardIDs 数组）全部移到各自所有者卡组顶，并播放一次合并动画，常用于『将所有手牌洗入卡组』。",
+    "params": {
+      "cardIDs": "牌 ID 数组（形参标 ▶ 是 Lout 传引用）；常填 self.Card IDs（卡里事先保存的手牌 ID 数组）。",
+      "instigatorID": "引发者卡 ID，self.cardID。",
+      "positionFromTop": "放置位置，0=最顶（官卡全 0）。",
+      "qqq": "输出：恒为 0，占位。"
+    },
+    "returns": "",
+    "notes": ["内部对每张调用 MoveCardToTopOfDeck(…, 最后一个参数 true=批量动画)，结束后 NotifyMoveToDeckMultipleUnits。", "之后几乎必接 ShuffleDeckBySide（6 次）才算『洗入』；不接则牌按顺序躺在顶部。", "数组里包含谁的牌就回谁的卡组。"],
+    "use_for": ["将所有手牌洗入卡组", "将所有手牌洗入卡组，抽取洗入数量加 1 的牌", "将多个单位洗入卡组"],
+    "examples": [
+      "edge_of_the_empire：将所有手牌洗入卡组：GetCardsInHandBySide → MoveMultipleCardsToTopOfOwnersDeck(self.cardIDs, self.cardID, 0, L:qqq) → ShuffleDeckBySide",
+      "redeployment：洗入后抽 洗入数量+1 张：同上再 DrawCardsFromDeckBySide(…, 数量+1, …)"
+    ],
+    "confidence": "high",
+    "evidence": "实现反汇编与用量。"
+  },
+  "SetCardSeen": {
+    "summary": "把一张牌标记为『已被玩家看到』（cardSeen=true）并通知客户端，使其以公开形式显示。",
+    "params": {
+      "cardID_Seen": "要标记的牌的 ID；常是 handTargetCardID 或 self.cardID。",
+      "instigatorID": "引发者卡 ID，self.cardID。",
+      "qqq": "输出：恒 0，占位。"
+    },
+    "returns": "",
+    "notes": ["只设置 seen 标志，不移动牌，也不改任何数值；主要作用是对手看到该牌（如选手牌后展示、抽取时公开）。", "在 OnCardDrawnFromDeck 里对 self 调用，使抽到的牌对对手可见。", "常配 ConvertCard、SpawnCardOnBattlefield（复制/转化后标记）。"],
+    "use_for": ["选择手牌后将其展示给对手", "抽到此牌时公开"],
+    "examples": [
+      "336th_guards_naval：选手牌后复制加入支援线：SetCardSeen(handTargetCardID, self.cardID, L:qqq)（OnHandTargetSelected）",
+      "pb2y_coronado：抽取：加入支援线：SetCardSeen(self.cardID, self.cardID, L:qqq)（OnCardDrawnFromDeck）"
+    ],
+    "confidence": "medium",
+    "evidence": "实现：设 cardSeen=true + NotifyCardsSeen；用途由卡面推测。"
+  },
+  "IsTopDeckNavy": {
+    "summary": "判断某方卡组顶的那张牌是否带 subtype.navy（海军）标签。",
+    "params": {
+      "deckSide": "查哪一方的卡组顶；self.side=己方，敌方 side=敌方卡组顶。",
+      "isNavy": "输出：卡组顶牌带 subtype.navy 为 true；卡组空或不是海军为 false。"
+    },
+    "returns": "isNavy（Bool），用来分支：『若卡组顶是海军牌，获得 +2+2 和闪击』。",
+    "notes": ["只看顶牌，只认 subtype.navy 标签；不是通用类型检查。", "卡组空时返回 false。"],
+    "use_for": ["若卡组顶是海军牌，则……", "使用海军牌时抽牌/升老兵"],
+    "examples": [
+      "1st_san_marco：部署：若卡组顶是海军牌，获得 +2+2 和闪击：IsTopDeckNavy(self.side, L:isNavy)",
+      "22nd_marines：使用海军牌时升老兵并抽牌：IsTopDeckNavy(self.side, L:isNavy)（OnCardDealDamage_ModifyDamageDealt）"
+    ],
+    "confidence": "high",
+    "evidence": "实现反汇编。"
+  },
+  "StealCardFromBoardToDeck": {
+    "summary": "把战场上的一张单位移出战场，在 deckSide 的卡组里生成它的复制并洗牌（『将 1 个单位洗入卡组』，可以是敌方的）。",
+    "params": {
+      "cardID": "战场上要被洗入的单位 ID（targetCard.self.cardID）。",
+      "instigatorID": "引发者卡 ID，self.cardID。",
+      "deckSide": "洗入谁的卡组。self.side=洗入己方卡组（战时盟国：偷敌方单位）；targetCard.self.originalSide=洗入该单位原始所有者的卡组（荣誉与忠诚：友方单位回自己卡组）；填敌方 side=洗入敌方卡组。",
+      "qqq": "输出：占位 Int。"
+    },
+    "returns": "",
+    "notes": ["实现：ApplyRemoveCardFromBoard 移除原牌，用 CreateCard 在 deckSide 卡组创建同名新卡（isSalvaged 保持，salvagedCardID=原 cardID），再 ShuffleDeckBySide(deckSide)。所以卡自动洗牌，不需再写 ShuffleDeckBySide。", "新卡是新 ID，不继承战场上的伤害、buff。"],
+    "use_for": ["将 1 个敌方单位洗入友方卡组", "将 1 个友方单位洗入卡组并抽 2 张"],
+    "examples": [
+      "cobelligerents：将敌方单位洗入友方卡组：StealCardFromBoardToDeck(targetCard.self.cardID, self.cardID, self.side, L:qqq)",
+      "honor_and_loyalty：将友方单位洗入卡组，抽 2 张：deckSide 填 targetCard.self.originalSide"
+    ],
+    "confidence": "high",
+    "evidence": "实现反汇编，两张卡面。"
+  },
+  "AdjustCardPositionInDeck": {
+    "summary": "把卡组里指定的一张牌移到距顶 positionFromTop 的位置（调整卡组顺序，不洗牌）。",
+    "params": {
+      "deckSide": "该牌所在卡组所属方，一般 self.side。",
+      "cardToAdjust": "要调整的牌的 ID（官卡里是卡里变量 pickedCard 的 cardID）。",
+      "positionFromTop": "目标位置，0=顶（官卡 2 次全是 0）。",
+      "qqq": "输出：占位 Int。"
+    },
+    "returns": "",
+    "notes": ["未读实现，只靠签名和用量（仅 1 张事件卡用，配合 GetRandomCard）推测，与 MoveCardToTopOfOwnersDeck 的区别是只改卡组内顺序，不跨区域。"],
+    "use_for": ["将卡组中某张牌放到卡组顶", "挑出牌并置于卡组顶"],
+    "examples": ["（仅 1 张无牌面数据的事件卡使用：AdjustCardPositionInDeck(self.side, pickedCard.self.cardID, 0, L:qqq)）"],
+    "confidence": "low",
+    "evidence": "只依靠签名和 2 次用量，未读实现。"
+  },
+  "RevealCard": {
+    "summary": "向对手揭示一张牌（隐蔽单位/手牌），并通知客户端显示。",
+    "params": {
+      "cardID": "要揭示的牌 ID（隐蔽单位的 targetCard.self.cardID，或卡里临时存的 tempCard）。",
+      "instigatorID": "引发者卡 ID，self.cardID。",
+      "qqq": "输出：占位 Int。"
+    },
+    "returns": "",
+    "notes": ["『揭示』用于隐蔽（ambush/隐蔽单位）：使隐藏的牌公开，常后接 ChangeAttack/ChangeDefense 做『揭示后 +1+1』。", "未读实现，靠卡面保密计划推测。"],
+    "use_for": ["揭示 1 个隐蔽单位，使其获得 +1+1"],
+    "examples": ["hidden_plans：揭示 1 个隐蔽单位：RevealCard(self.tempCard.self.cardID, self.cardID, L:qqq)，随后 ChangeAttack/ChangeDefense"],
+    "confidence": "low",
+    "evidence": "仅 2 次用量，1 张卡面，未读实现。"
+  },
+  "SetCardsSeenByCipher": {
+    "summary": "『情报』：触发所有拥有 OnIntelTriggered 的卡（事件号 27），并让对手手牌里随机 numberOfCardsSeen 张牌被标记为已见。",
+    "params": {
+      "numberOfCardsSeen": "要揭示的敌方手牌张数，也作为 OnIntelTriggered 的参数；延长战线填 self.count（友方『军团』数量）。",
+      "instigatorID": "引发者卡 ID，self.cardID。",
+      "side": "被偷看手牌的一方的 side 参数……官卡填 self.side（实现里按 side 取 GetCardsInHandBySide，且 switch 映射 0->0，1->2，2->1，即取其对立方手牌）。因此填 self.side 实际揭示的是敌方手牌。",
+      "qqq": "输出：占位 Int。"
+    },
+    "returns": "",
+    "notes": ["先触发 OnIntelTriggered 钩子，再标记手牌；switch 映射使 side 实际是对立方的手牌（由实现 switch(side){0->0;1->2;2->1} 推得）。", "只在 stretch_the_line 一张卡使用，参数含义主要靠实现推断。"],
+    "use_for": ["触发 N 点情报", "查看敌方手牌（对手随机 N 张手牌被揭示）"],
+    "examples": ["stretch_the_line：触发等同于友方『军团』数量的情报：SetCardsSeenByCipher(self.count, self.cardID, self.side, L:qqq)"],
+    "confidence": "medium",
+    "evidence": "实现前半段读过（FetchAllCardsWithEventTrigger 27 → OnIntelTriggered；side switch 映射）；仅 1 张卡。"
+  },
+  "SpawnCardInHandBySide": {
+    "summary": "创建一张指定卡名的新牌并加入某方手牌（『将 1 张某牌加入手中』）。",
+    "params": {
+      "side": "加入谁的手牌。self.side=己方；敌方 side=加到敌方手牌（航母战把『航母战』加入敌方手牌）。",
+      "card_name": "要生成的卡内部名（Name）。可以是常量，也可以是 GetRandomCard 得到的 name。",
+      "spawnerID": "生成者卡 ID，self.cardID；必须大于 0，否则不生成。",
+      "CardSeen": "true=生成的牌对对手公开（动画和 seen 标志）；false=不公开（对手看不到是什么牌）。官卡 true 124 次，false 114 次；加入己方手牌一般 true，不想暴露的（如抽到的开发牌）用 false。",
+      "SkipDrawAnimation": "true=跳过加牌动画；官卡全 false。",
+      "fromOppositeSide": "true=动画从对方一侧飞入；官卡全 false，一般不用。",
+      "newCardText": "覆盖显示的卡面文字（Str），空串=用默认文字（官卡几乎全是 ''）。",
+      "campaignName": "输出：战役消息/名称文本，仅战役用，填局部变量 Temp_text_Variable 即可，普通对局不关心。",
+      "salvageFaction": "收缴阵营 byte，0=非收缴（官卡 224 次是 0）。非 0 会标记生成的牌为收缴来的牌（未确认其他取值效果）。",
+      "spawnedCardID": "输出：新牌的 cardID，可用于对其改花费、加标签。"
+    },
+    "returns": "新牌的 cardID（spawnedCardID）。",
+    "notes": ["加入手牌：实现用 CreateCard 到 GetHandLocationBySide(side)；手牌满时由 CreateCard 处理（未确认是烧毁还是不生成）。", "campaignName 非空时进入战役分支，不真正生成牌（仅设置静态战役名），普通对局保持空。", "用量中大量是战役脚本（ShowCampaignMessage 前后）。"],
+    "use_for": ["将 1 张『某牌』加入手中", "将卡的复制加入友方手牌", "将某牌加入敌方手牌作为负担（航母战）"],
+    "examples": [
+      "frontier_force：将 1 张卫戍加入手中：SpawnCardInHandBySide(self.side, card_unit_garrison, self.cardID, true, false, false, '', L:campaignName, 0, L:spawnedCardID)",
+      "card_event_carrier_battle：将『航母战』加入敌方手牌：SpawnCardInHandBySide(敌方side, card_event_carrier_battle, self.cardID, true, false, false, ..., 0, ...)"
+    ],
+    "confidence": "high",
+    "evidence": "实现反汇编（CreateCard 参数、spawnerID>0）、用量分布、卡面。"
+  },
+  "GetCardsInHandBySide": {
+    "summary": "取某一方当前手牌，返回卡对象数组。",
+    "params": {
+      "side": "取谁的手牌。self.side=己方手牌；敌方 side（GetOppositeSide）=敌方手牌（纵深防御：敌方手牌数）。",
+      "cards": "输出：手牌的卡对象数组（不是 ID）。"
+    },
+    "returns": "手牌卡对象数组；取长度得手牌数，配 GetRandomCard 随机取 1 张，或遍历改花费（ChangeKreditCost）。",
+    "notes": ["返回对象，不是 ID，直接可取 .cardID。", "包含此刻正在打出的牌本身吗？未确认，数手牌数的卡（如新西兰第 4 旅）依赖该行为时要小心。"],
+    "use_for": ["手牌数相关条件/伤害", "使所有手牌花费 -1", "随机弃/选手牌", "将所有手牌洗入卡组"],
+    "examples": [
+      "defend_in_depth：伤害等同于敌方手牌数：GetCardsInHandBySide(敌方side, L:cards)（GetPlayFromHandDamage）",
+      "4th_brigade_nz：若手牌数小于 3，抽牌直至手牌数为 3：GetCardsInHandBySide(self.side, L:cards)"
+    ],
+    "confidence": "high",
+    "evidence": "用量与卡面互相印证；多处实现里也调用。"
+  },
+  "DiscardCardFromHand": {
+    "summary": "弃掉手牌里的指定一张牌，并触发被弃牌/其他卡的弃牌相关钩子。",
+    "params": {
+      "cardID": "要弃的手牌 ID；选手牌后用 handTargetCardID（OnHandTargetSelected），或随机取的牌。必须大于 0。",
+      "discarderID": "引发弃牌的卡 ID，self.cardID，传给 OnAttemptedDiscard / OnOtherCardDiscarded。",
+      "skipSubAction": "true=跳过子动作：不触发 OnOtherCardDiscarded 等弃牌触发；false=触发。官卡全 false。",
+      "ForceDiscard": "true=强制弃：直接把牌置入弃牌位置（location 8），不问 OnAttemptedDiscard、也不被 gameplay restriction 阻止（用于『被弃掉时，改为加入支援阵线』的牌也强制弃掉）；false=正常弃牌流程，会被目标牌的 OnAttemptedDiscard 取消，也受 gameplay restriction(5) 限制。官卡 3 次 true。",
+      "success": "输出：是否成功弃牌。"
+    },
+    "returns": "success；弃牌失败（被取消/受限）为 false，用来决定是否执行『获得等同其花费的攻击力』等后续。",
+    "notes": ["非强制弃牌时，若有『被弃掉时改为…』的牌会被替代而不真正弃掉。", "只对手牌里的牌有效（IsLocatedInHand 检查）。", "弃牌之后常接 DrawCardsFromDeckBySide（『弃 1 张，抽 1 张』）。"],
+    "use_for": ["选择并弃 1 张牌", "弃牌获得其花费的数值", "弃一张牌并抽牌"],
+    "examples": [
+      "lesser_of_two_evils：抽 2 张，选择并弃 1 张：DiscardCardFromHand(handTargetCardID, self.cardID, false, false, L:success)（OnHandTargetSelected）",
+      "matsue_regiment：选择并弃 1 张牌，获得等同其花费的攻击力：同上写法"
+    ],
+    "confidence": "medium",
+    "evidence": "实现反汇编前 2/3 读过；ForceDiscard 的区别由分支读出，具体 restriction 分支靠推断。"
+  },
+  "selectTargetFromHand": {
+    "summary": "弹出手牌选择界面，让玩家从手牌里选 1 张；选定后回调本卡 OnHandTargetSelected(handTargetCardID, ...)。",
+    "params": {
+      "cardSelectingHandTarget": "发起选择的卡 ID，self.cardID。选择范围由本卡的 FilterCardsToScry/手牌过滤函数决定（如只选单位、花费不大于 3）。",
+      "qqq": "输出：占位 Int，无意义，结果在 OnHandTargetSelected 里拿。"
+    },
+    "returns": "",
+    "notes": ["异步：本函数返回时玩家还没选，后续逻辑必须写在 OnHandTargetSelected 钩子里（官卡 OnHandTargetSelected 常接 DiscardCardFromHand / MoveCardToTopOfOwnersDeck / PlayCardDirectlyFromHand / SetCardSeen / MoveCardInHandToLeftMost）。", "『选择手牌』的合法范围靠卡里的过滤函数（例卡中出现 FilterCardsToScry 作为手牌目标过滤，未确认是否同名）。", "常和 JSON_SetInt、PersistCustomFields 配合存状态（选前记录抽了几张等）。"],
+    "use_for": ["选择并弃 1 张牌", "选择 1 张手牌，将其返回卡组顶", "选择手中 1 张单位，加入战场/复制"],
+    "examples": [
+      "175th_infantry_regiment：选择 1 张手牌返回卡组顶：selectTargetFromHand(self.cardID, L:qqq)，OnHandTargetSelected 里 MoveCardToTopOfOwnersDeck",
+      "grand_plans：选择并弃 1 张牌，抽 1 张花费更高的牌：selectTargetFromHand(self.cardID, L:qqq)"
+    ],
+    "confidence": "medium",
+    "evidence": "用量与回调钩子模式一致；未逐行读实现。"
+  },
+  "GetRightMostCardInHand": {
+    "summary": "判断传入的卡是否是手牌最右侧那张（用于『若是最右侧手牌』的高亮/花费）。",
+    "params": {
+      "Card": "要判断的卡对象，填 self。",
+      "WasFound": "输出：是否找到最右侧手牌（手牌非空）。",
+      "RightMostCard": "输出：手牌最右侧的那张卡对象；与 self 比较即知自己是不是最右。"
+    },
+    "returns": "最右侧卡对象，常与 self.cardID 比较后 ChangeKreditCost（官卡 12 次）。",
+    "notes": ["官卡里大多在 ShouldHighlightInHand / 花费计算钩子里使用，是『在手中时』的状态判断，不是打出时判断；打出时判断用 WasRightMostCardWhenPlayedFromHand。", "未读实现，行为靠名字和卡面（游击战学校『若是最右侧手牌，具有 -1 花费』）推测。"],
+    "use_for": ["若是最右侧手牌，具有 -1 花费", "最右侧手牌高亮"],
+    "examples": [
+      "guerilla_warfare_school：若是最右侧手牌 -1 花费：GetRightMostCardInHand(self, L:WasFound, L:RightMostCard)（ShouldHighlightInHand）",
+      "6th_brigade_nz：若从手中最右侧部署升老兵（高亮提示）：同样写法"
+    ],
+    "confidence": "medium",
+    "evidence": "名字加卡面加后接 ChangeKreditCost 的用法。"
+  },
+  "GetLeftMostCardInHand": {
+    "summary": "判断/取得手牌最左侧的卡（用于『若是最左侧手牌』的高亮/伤害/花费）。",
+    "params": {
+      "Card": "按这张卡的阵营（Card.side）取那一方的手牌。判断自己是不是最左填 self；要取敌方最左的手牌就传任意一张敌方卡，如敌方总部（GetLocationCardBySide(side=enemy)）。",
+      "WasFound": "输出：手牌非空时为 true。",
+      "LeftMostCard": "输出：手牌最左侧卡对象，与 self 比较即知自己是不是最左。"
+    },
+    "returns": "最左侧卡对象。",
+    "notes": ["官卡主要在 ShouldHighlightInHand、GetPlayFromHandDamage 等钩子里使用，决定高亮或预览伤害；真正打出时的结算用 WasLeftMostCardWhenPlayedFromHand。", "也可用于选取手牌最左侧牌做『弃最左侧牌』（后接 DiscardCardFromHand）。"],
+    "use_for": ["若从手中最左侧使用，改为造成 3 点伤害（预览）", "弃手牌最左侧的牌"],
+    "examples": [
+      "14th_brigade_nz：若从最左侧部署额外获得指挥点槽：GetLeftMostCardInHand(self, L:WasFound, L:LeftMostCard)（ShouldHighlightInHand）",
+      "task_force_44：若从最左侧使用造成 3 点伤害：同样写法（GetPlayFromHandDamage）"
+    ],
+    "confidence": "medium",
+    "evidence": "名字、卡面、钩子类型；未读实现。"
+  },
+  "WasLeftMostCardWhenPlayedFromHand": {
+    "summary": "判断这张牌被打出时是否位于手牌最左侧（只在打出结算时有效）。",
+    "params": {
+      "Card": "被判断的卡对象；自己填 self，监听其他单位被打出时填 K2Node_Event_cardPlayed（别人的牌）。",
+      "WasLeftMost": "输出：打出时是最左侧为 true。"
+    },
+    "returns": "WasLeftMost（Bool），用于分支：『若从手中最左侧部署，额外获得 1 个指挥点槽』。",
+    "notes": ["必须在 OnPlayedFromHand / OnOtherCardPlayedFromHand 里调用，因为是读打出瞬间记录的位置。", "只有一张牌的手牌，既是最左也是最右，两个函数都为 true。"],
+    "use_for": ["若从手中最左侧部署/使用，则……", "友方单位从最左侧部署时获得闪击"],
+    "examples": [
+      "14th_brigade_nz：若从最左侧部署，额外获得 1 个指挥点槽：WasLeftMostCardWhenPlayedFromHand(self, L:WasLeftMost)",
+      "z_special_unit：若从最左侧使用，友方总部 +5 防御力：同样写法"
+    ],
+    "confidence": "high",
+    "evidence": "名字清晰，多卡面印证；未读实现。"
+  },
+  "WasRightMostCardWhenPlayedFromHand": {
+    "summary": "判断这张牌被打出时是否位于手牌最右侧（只在打出结算时有效）。",
+    "params": {
+      "Card": "被判断的卡对象；自己填 self，监听其他卡被打出时填 K2Node_Event_cardPlayed。",
+      "WasRightMost": "输出：打出时是最右侧为 true。"
+    },
+    "returns": "WasRightMost（Bool）。",
+    "notes": ["同 WasLeftMost，必须在打出钩子里调用。", "27th_mg_battalion 用 OnOtherCardPlayedFromHand 判断别人的牌：左侧闪击、右侧冲击。"],
+    "use_for": ["若从手中最右侧部署，升为老兵", "友方单位从最右侧部署时获得冲击"],
+    "examples": [
+      "6th_brigade_nz：若从最右侧部署，升为老兵：WasRightMostCardWhenPlayedFromHand(self, L:WasRightMost)",
+      "27th_mg_battalion：友方单位从最右侧部署获得冲击：WasRightMostCardWhenPlayedFromHand(cardPlayed, L:WasRightMost)"
+    ],
+    "confidence": "high",
+    "evidence": "名字清晰，多卡面印证；未读实现。"
+  },
+  "MoveUnitFromBoardToOwnersHand": {
+    "summary": "把战场上的一个单位返回其所有者（originalSide）的手牌。",
+    "params": {
+      "card": "要返回手牌的卡对象；必须是单位且在战场上，否则不执行（并打日志 'Card must be a unit and located on the board'）。",
+      "instigatorID": "引发者卡 ID，self.cardID。"
+    },
+    "returns": "",
+    "notes": ["回到『originalSide』的手牌：被偷来的单位回到原主人手牌，无需 side 参数；敌方单位对敌方使用即回敌方手牌。", "只对单位有效，地点/总部无效。", "后可接 DiscardRandomCardFromHand、DrawCardsFromDeckBySide 等组合。"],
+    "use_for": ["将 1 个单位返回手牌", "将 1 个敌方单位返回手牌（让对方重新花费）"],
+    "examples": [
+      "naval_bombardment：将 1 个单位返回手牌：MoveUnitFromBoardToOwnersHand(targetCard, self.cardID)",
+      "depot_raid：将 1 个敌方单位返回手牌：同上"
+    ],
+    "confidence": "high",
+    "evidence": "实现反汇编（单位+战场检查，originalSide 的手牌位置）。"
+  },
+  "DiscardRandomCardFromHand": {
+    "summary": "随机弃掉某一方手牌里的 1 张牌（内部调用 DiscardCardFromHand，ForceDiscard=false）。",
+    "params": {
+      "side": "弃谁的手牌。self.side=己方（神风行动、G4M1 一式陆攻：随机弃 1 张牌）；填敌方 side（GetOppositeSide）=让敌方随机弃牌。",
+      "discarderID": "引发者卡 ID，self.cardID。",
+      "discardedCardID": "输出：被弃的牌的 cardID；手牌为空则无变化（保持默认 0）。"
+    },
+    "returns": "被弃牌的 ID，可用于后续读取其花费等。",
+    "notes": ["从 GetAllCards 里筛选 side 一致且位置是该方手牌的牌，GetRandomCard 随机取，弃牌走常规流程（会触发弃牌钩子、可被 OnAttemptedDiscard 替换）。", "手牌空时静默无效。"],
+    "use_for": ["随机弃 1 张牌", "敌方随机弃 1 张牌"],
+    "examples": [
+      "divine_wind：消灭 1 个单位，随机弃 1 张牌：DiscardRandomCardFromHand(self.side, self.cardID, L:id)",
+      "（敌方版）三张官卡：DiscardRandomCardFromHand(GetOppositeSide 的结果, self.cardID, L:id)"
+    ],
+    "confidence": "high",
+    "evidence": "实现反汇编，多卡面。"
+  },
+  "PlayCardDirectlyFromHand": {
+    "summary": "不花费指挥点，直接把手牌里的一张牌打出（单位上场/指令生效）。",
+    "params": {
+      "card": "要打出的卡对象，必须在手牌里：来自 GetCardFromID(handTargetCardID)、GetRandomCard，或 self（自己被弃时改为直接打出，G4M1）。",
+      "toFrontline": "true=单位直接上前线；false=进入支援阵线（官卡 13/14 次 false，仅 1 次 true）。",
+      "instigatorID": "引发者卡 ID，self.cardID，或被弃时的 discarderID。",
+      "qqq": "输出：占位 Int。",
+      "locationNumber": "放置到的位置序号，-1=默认/最右（官卡 14/15 次 -1）。"
+    },
+    "returns": "",
+    "notes": ["『被弃掉时，改为加入支援阵线』靠 OnAttemptedDiscard 里 PlayCardDirectlyFromHand(self, false, discarderID, ..., -1) 实现。", "后常接 GiveBlitz、PinUnit 等对刚上场的牌加效果。"],
+    "use_for": ["选择手中的 1 张单位，将其加入战场", "被弃掉时改为加入支援阵线", "随机将手中 1 张单位加入战场"],
+    "examples": [
+      "special_assignment：选择手中 1 张单位加入战场：PlayCardDirectlyFromHand(GetCardFromID 的 card, false, self.cardID, L:qqq, -1)（OnHandTargetSelected）",
+      "g4m1_betty：被弃掉时改为加入支援阵线：PlayCardDirectlyFromHand(self, false, discarderID, L:qqq, -1)（OnAttemptedDiscard）"
+    ],
+    "confidence": "medium",
+    "evidence": "用量和卡面，参数分布清晰；未读实现。"
+  },
+  "GetHandLocationBySide": {
+    "summary": "把阵营转换为对应的手牌位置枚举（ECardLocationEnum），用于判断牌是否在手牌或手牌是否已满。",
+    "params": {
+      "side": "哪一方；self.side=己方手牌位置，敌方 side=敌方手牌位置。",
+      "handLocation": "输出：该方手牌对应的 ECardLocationEnum 位置值。"
+    },
+    "returns": "位置枚举，常接 IsLocationFull（手牌是否已满，3 次）、ChangeKreditCost、GetLocationCardBySide。",
+    "notes": ["IsLocationFull(handLocation) 用来判断手牌满：满手牌时抽牌/生成牌会被烧掉，可做『若手牌已满，则…』。", "selectCardToDraw、SpawnCardInHandBySide 内部也用它。"],
+    "use_for": ["若手牌已满，则……", "判断某牌是否位于手牌"],
+    "examples": [
+      "me_410_hornisse：回合开始抽 1 张牌并伤害：GetHandLocationBySide(self.side, L:handLocation)（OnStartOfTurn）",
+      "supply_chain：被弃掉时将 2 张复制加入手牌：GetHandLocationBySide(self.side, L:handLocation)（OnSuccesfulDiscard）"
+    ],
+    "confidence": "medium",
+    "evidence": "实现内部使用与后接 IsLocationFull；未读本函数。"
+  },
+  "MoveCardInHandToLeftMost": {
+    "summary": "把手牌中的一张牌移到手牌最左侧。",
+    "params": {
+      "Card": "要移动的手牌卡对象；通常 GetCardFromID(handTargetCardID)。",
+      "sucess": "输出：是否移动成功（拼写 sucess 就是原名）。"
+    },
+    "returns": "sucess（Bool）。",
+    "notes": ["只有 1 张卡使用（瓦拉孟加号）：选手牌后将其移至最左侧，随后因『若是澳新军团牌使其 -1 花费』再次 GetCardFromID 改花费。", "最左侧位置与 WasLeftMost 系列函数配合，可制造最左侧打出加成。"],
+    "use_for": ["选择 1 张手牌，将其移至最左侧"],
+    "examples": ["hmas_warramunga：选择 1 张手牌移至最左侧：MoveCardInHandToLeftMost(GetCardFromID 的 card, L:sucess)（OnHandTargetSelected）"],
+    "confidence": "medium",
+    "evidence": "名字、签名、1 张卡面；未读实现。"
+  }
+}

@@ -1,0 +1,9 @@
+name = "tank_shock"
+base = "Japan/CallToArms/events/card_event_raiding_group"
+kredits = 0
+tags = ["autoplay"]
+title_zh = "冲击坦克"
+title_en = "SHOCK TANK"
+text_zh = "使用。将 1 张“九七式中战车”加入手牌，使其获得冲击。"
+text_en = "Autoplay. Add a Type 97 Chi-Ha to your hand. Give it Shock."
+effect = "kc:spawn_hand=card_unit_type_97;give=shock"

@@ -1,0 +1,6 @@
+id = "fx"
+name = "effects 示例"
+version = "0.1.0"
+author = "KAFAKA"
+kafaka = "2.6"
+description = "第三档 effects 的两张示例卡：带遍历和条件的指令卡、改写回合开始效果的单位卡。游戏内未验证。"

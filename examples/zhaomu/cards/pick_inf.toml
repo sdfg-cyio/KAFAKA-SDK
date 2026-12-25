@@ -1,0 +1,10 @@
+# 兵种选项卡：带 autoplay 标签，被开发进手牌后自动打出，立刻接着开发特质
+name = "pick_inf"
+base = "Japan/CallToArms/events/card_event_raiding_group"
+kredits = 0
+tags = ["autoplay"]
+title_zh = "步兵"
+title_en = "INFANTRY"
+text_zh = "使用。开发 1 个特质：闪击、伏击或冲击。"
+text_en = "Autoplay. Discover a trait: Blitz, Ambush or Shock."
+effect = "kc:discover=card_event_zm__inf_blitz,card_event_zm__inf_ambush,card_event_zm__inf_shock"

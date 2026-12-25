@@ -1,0 +1,37 @@
+# 从零写的示例卡组：美英控制。前期加指挥点槽、守总部，后期大牌收尾。
+ai_api = 1
+title = "美英堡垒"
+main = "USA"
+ally = "britain"
+hq = "card_location_washington_waw"
+commander = "示例指挥官"
+archetype = "control"
+
+[cards]
+supply_surge = 2                         # 本 mod 新卡写短名
+home_guard = 2
+card_event_air_defense = 1
+card_event_bomber_mafia = 1
+card_event_firebomb = 1
+card_event_in_hour_of_need = 2
+card_event_lend_lease = 1
+card_event_naval_battle = 1
+card_event_production_order = 2
+card_event_seaborne_invasion = 1
+card_event_strategic_bombing = 1
+card_event_the_war_machine = 3
+card_event_us_military_research = 1
+card_event_uss_missouri = 1
+card_event_war_bonds = 3
+card_unit_2nd_california = 1
+card_unit_332nd_engineers = 2
+card_unit_5th_rangers = 2
+card_unit_b_29_super_fortress = 1
+card_unit_fifth_ohio = 1
+card_unit_mosquito_bomber = 2
+card_unit_no_46_commando = 2
+card_unit_no_9_commando = 1
+card_unit_the_glamour_boys = 1
+card_unit_the_professionals = 1
+card_unit_tigercat = 1
+card_unit_tropic_lightning = 1

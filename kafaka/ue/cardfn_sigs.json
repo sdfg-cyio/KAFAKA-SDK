@@ -1,0 +1,4697 @@
+{
+ "GainKreditSlot": {
+  "category": "指挥点",
+  "calls": 48,
+  "cards": 31,
+  "params": [
+   {
+    "name": "cardGivingKreditSlot",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   }
+  ]
+ },
+ "GetLocationCardBySide": {
+  "category": "查询卡牌",
+  "calls": 381,
+  "cards": 244,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "locationCardID",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   }
+  ]
+ },
+ "ChangeDefense": {
+  "category": "攻防数值",
+  "calls": 409,
+  "cards": 354,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "amount",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "changeType",
+    "type": "Enum<EChangeType>",
+    "dir": "in",
+    "default": "b:1"
+   },
+   {
+    "name": "skipAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "DamageMultipleCards": {
+  "category": "伤害与消灭",
+  "calls": 55,
+  "cards": 51,
+  "params": [
+   {
+    "name": "receiverIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "amount",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "damagerCardID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "cardsDestroyed",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "DrawCardsFromDeckBySide": {
+  "category": "抽牌与牌库",
+  "calls": 251,
+  "cards": 221,
+  "params": [
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "numCards",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cardSeen",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "OpponentDraw",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "cardsIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "drawDelay",
+    "type": "Float",
+    "dir": "in",
+    "default": "0.4"
+   }
+  ]
+ },
+ "GetCardsOnBoardBySide": {
+  "category": "查询卡牌",
+  "calls": 320,
+  "cards": 261,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "unitsOnly",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "includeCovertCards",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "JSON_GetInt": {
+  "category": "持久状态(JSON)",
+  "calls": 182,
+  "cards": 91,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "variableName",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "value",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "found",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "JSON_Clear": {
+  "category": "持久状态(JSON)",
+  "calls": 271,
+  "cards": 131,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "variableName",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "found",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetRandomCard": {
+  "category": "查询卡牌",
+  "calls": 185,
+  "cards": 159,
+  "params": [
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "skipCustomAlways",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "randomCard",
+    "type": "Object<BaseCardObject>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "DestroyCard": {
+  "category": "伤害与消灭",
+  "calls": 118,
+  "cards": 114,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "destroyerCard",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   }
+  ]
+ },
+ "GetLeftMostCardInHand": {
+  "category": "手牌",
+  "calls": 15,
+  "cards": 8,
+  "params": [
+   {
+    "name": "Card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "WasFound",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "LeftMostCard",
+    "type": "Object<BaseCardObject>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "CustomAbilityAdd": {
+  "category": "自定义能力与规则",
+  "calls": 108,
+  "cards": 88,
+  "params": [
+   {
+    "name": "ability",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "skipBuffTexts",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "skipSubActions",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "skipAddToBattlelog",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "JSON_SetInt": {
+  "category": "持久状态(JSON)",
+  "calls": 159,
+  "cards": 89,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "variableName",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "value",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "found",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetRightMostCardInHand": {
+  "category": "手牌",
+  "calls": 30,
+  "cards": 4,
+  "params": [
+   {
+    "name": "Card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "WasFound",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "RightMostCard",
+    "type": "Object<BaseCardObject>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetTargetedCard": {
+  "category": "查询卡牌",
+  "calls": 442,
+  "cards": 440,
+  "params": [
+   {
+    "name": "callerCard",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "hasTarget",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetCardsInHandBySide": {
+  "category": "手牌",
+  "calls": 113,
+  "cards": 77,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "DamageCard": {
+  "category": "伤害与消灭",
+  "calls": 309,
+  "cards": 276,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "amount",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "damagerCardID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "isRedirected",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "fromFight",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "isFightDefenderDamage",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "targetDestroyed",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "DiscardCardFromHand": {
+  "category": "手牌",
+  "calls": 42,
+  "cards": 40,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "discarderID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "skipSubAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "ForceDiscard",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "success",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ChangeKreditCost": {
+  "category": "指挥点",
+  "calls": 276,
+  "cards": 86,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "amount",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "changeType",
+    "type": "Enum<EChangeType>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "skipCovertCheck",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "MakeCardRetreat": {
+  "category": "位置与控制",
+  "calls": 37,
+  "cards": 36,
+  "params": [
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   }
+  ]
+ },
+ "GetCardFromID": {
+  "category": "查询卡牌",
+  "calls": 502,
+  "cards": 236,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "MoveCardInHandToLeftMost": {
+  "category": "手牌",
+  "calls": 1,
+  "cards": 1,
+  "params": [
+   {
+    "name": "Card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "sucess",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "selectTargetFromHand": {
+  "category": "手牌",
+  "calls": 34,
+  "cards": 34,
+  "params": [
+   {
+    "name": "cardSelectingHandTarget",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "WasRightMostCardWhenPlayedFromHand": {
+  "category": "手牌",
+  "calls": 6,
+  "cards": 6,
+  "params": [
+   {
+    "name": "Card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "WasRightMost",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ForceEndTurn": {
+  "category": "战局控制",
+  "calls": 6,
+  "cards": 6,
+  "params": []
+ },
+ "GetAllUnitsOnBoard": {
+  "category": "查询卡牌",
+  "calls": 163,
+  "cards": 118,
+  "params": [
+   {
+    "name": "includeCovertCards",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "Forecast": {
+  "category": "抽牌与牌库",
+  "calls": 10,
+  "cards": 10,
+  "params": [
+   {
+    "name": "cardTriggeringForecast",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "WasLeftMostCardWhenPlayedFromHand": {
+  "category": "手牌",
+  "calls": 8,
+  "cards": 7,
+  "params": [
+   {
+    "name": "Card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "WasLeftMost",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "AddToBattleLog": {
+  "category": "提示与文本",
+  "calls": 54,
+  "cards": 47,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "cardHidden",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "showAnimation",
+    "type": "Bool",
+    "dir": "in",
+    "default": "true"
+   }
+  ]
+ },
+ "ChangeAttack": {
+  "category": "攻防数值",
+  "calls": 685,
+  "cards": 386,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "amount",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "changeType",
+    "type": "Enum<EChangeType>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "skipAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetAllCardsOnBoard": {
+  "category": "查询卡牌",
+  "calls": 135,
+  "cards": 96,
+  "params": [
+   {
+    "name": "includeCovertCards",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "SpawnCardOnBattlefield": {
+  "category": "生成与转化",
+  "calls": 278,
+  "cards": 164,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "Frontline",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "card_name",
+    "type": "Name",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "spawnerID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "campaignName",
+    "type": "Text",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "giveBlitz",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "locationNumber",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "salvageFaction",
+    "type": "Enum<EFactionEnum>",
+    "dir": "in",
+    "default": "b:0"
+   },
+   {
+    "name": "makeVeteran",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "forceGoldCard",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "spawnedCardID",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "isMuster",
+    "type": "Bool",
+    "dir": "in",
+    "default": "true"
+   }
+  ]
+ },
+ "MakeVeteran": {
+  "category": "关键词与状态",
+  "calls": 58,
+  "cards": 45,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GiveBlitz": {
+  "category": "关键词与状态",
+  "calls": 85,
+  "cards": 59,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   }
+  ]
+ },
+ "GiveShock": {
+  "category": "关键词与状态",
+  "calls": 21,
+  "cards": 19,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetCardsToTheLeft": {
+  "category": "查询卡牌",
+  "calls": 35,
+  "cards": 3,
+  "params": [
+   {
+    "name": "Card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "unitsOnly",
+    "type": "Bool",
+    "dir": "in",
+    "default": "true"
+   },
+   {
+    "name": "includeCovert",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetAllCards": {
+  "category": "查询卡牌",
+  "calls": 136,
+  "cards": 101,
+  "params": [
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "JSON_SetBool": {
+  "category": "持久状态(JSON)",
+  "calls": 118,
+  "cards": 73,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "variableName",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "value",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "found",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "PersistCustomFields": {
+  "category": "持久状态(JSON)",
+  "calls": 665,
+  "cards": 220,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "refreshEffectBar",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   }
+  ]
+ },
+ "JSON_GetBool": {
+  "category": "持久状态(JSON)",
+  "calls": 166,
+  "cards": 67,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "variableName",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "value",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "found",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ChangeOperationCost": {
+  "category": "指挥点",
+  "calls": 206,
+  "cards": 87,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "amount",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "changeType",
+    "type": "Enum<EChangeType>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "isBuff",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "skipAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "skipAddToBattlelog",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   }
+  ]
+ },
+ "AddNumberToText": {
+  "category": "提示与文本",
+  "calls": 42,
+  "cards": 21,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "numberText",
+    "type": "Text",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "color",
+    "type": "Enum<EStatsTextColor>",
+    "dir": "in",
+    "default": "b:0"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetPlayingSide": {
+  "category": "查询战局",
+  "calls": 2,
+  "cards": 2,
+  "params": [
+   {
+    "name": "OutPlayingSide",
+    "type": "Enum<ESideEnum>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetStartingSide": {
+  "category": "查询战局",
+  "calls": 3,
+  "cards": 2,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "SpawnCardInHandBySide": {
+  "category": "手牌",
+  "calls": 238,
+  "cards": 138,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "card_name",
+    "type": "Name",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "spawnerID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "CardSeen",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "SkipDrawAnimation",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "fromOppositeSide",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "newCardText",
+    "type": "Str",
+    "dir": "in",
+    "default": "\"\""
+   },
+   {
+    "name": "campaignName",
+    "type": "Text",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "salvageFaction",
+    "type": "Enum<EFactionEnum>",
+    "dir": "in",
+    "default": "b:0"
+   },
+   {
+    "name": "spawnedCardID",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ShowNotification": {
+  "category": "提示与文本",
+  "calls": 73,
+  "cards": 62,
+  "params": [
+   {
+    "name": "sideToShow",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "text",
+    "type": "Text",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetSupportLineLocationBySide": {
+  "category": "查询卡牌",
+  "calls": 42,
+  "cards": 27,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "location",
+    "type": "Enum<ECardLocationEnum>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsLocationFull": {
+  "category": "位置与控制",
+  "calls": 39,
+  "cards": 31,
+  "params": [
+   {
+    "name": "location",
+    "type": "Enum<ECardLocationEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "isFull",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetAllActiveStaticCards": {
+  "category": "查询卡牌",
+  "calls": 58,
+  "cards": 50,
+  "params": [
+   {
+    "name": "includeNotAttainable",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "includeReserved",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "selectCardToDraw": {
+  "category": "抽牌与牌库",
+  "calls": 39,
+  "cards": 39,
+  "params": [
+   {
+    "name": "cardSelectingCardToDraw",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "selectFromTopOfDeck",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "isEffect",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "drawnCardID",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetCardsInFrontlineBySide": {
+  "category": "查询卡牌",
+  "calls": 11,
+  "cards": 11,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "includeCovertCards",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "JSON_SetString": {
+  "category": "持久状态(JSON)",
+  "calls": 28,
+  "cards": 15,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "variableName",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "value",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "found",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "TakeControlOfEnemyUnit": {
+  "category": "位置与控制",
+  "calls": 9,
+  "cards": 6,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   }
+  ]
+ },
+ "DestroyMultipleCards": {
+  "category": "伤害与消灭",
+  "calls": 22,
+  "cards": 21,
+  "params": [
+   {
+    "name": "cardsToDestroy",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "destroyerCardID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetHandLocationBySide": {
+  "category": "手牌",
+  "calls": 5,
+  "cards": 5,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "handLocation",
+    "type": "Enum<ECardLocationEnum>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GotchaTriggered": {
+  "category": "提示与文本",
+  "calls": 58,
+  "cards": 55,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "stopFurtherCardActions",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "skipDiscardingOrder",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "MoveCardToTopOfOwnersDeck": {
+  "category": "抽牌与牌库",
+  "calls": 23,
+  "cards": 22,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "positionFromTop",
+    "type": "Int",
+    "dir": "in",
+    "default": "0"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetTurnNumber": {
+  "category": "查询战局",
+  "calls": 179,
+  "cards": 72,
+  "params": [
+   {
+    "name": "turnNumber",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "PinUnit": {
+  "category": "关键词与状态",
+  "calls": 78,
+  "cards": 63,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   }
+  ]
+ },
+ "LoseKreditSlot": {
+  "category": "指挥点",
+  "calls": 16,
+  "cards": 14,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   }
+  ]
+ },
+ "SuppressUnit": {
+  "category": "关键词与状态",
+  "calls": 19,
+  "cards": 15,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetHQ_DamagedAmountThisTurnBySide": {
+  "category": "查询战局",
+  "calls": 6,
+  "cards": 3,
+  "params": [
+   {
+    "name": "sideToGet",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "damagedAmount",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsCardReserved": {
+  "category": "查询卡牌",
+  "calls": 48,
+  "cards": 41,
+  "params": [
+   {
+    "name": "InCardName",
+    "type": "Name",
+    "dir": "in",
+    "default": "self.name"
+   },
+   {
+    "name": "IsReserved",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetDeckByside": {
+  "category": "抽牌与牌库",
+  "calls": 154,
+  "cards": 50,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "deckCardIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetAdjacentCards": {
+  "category": "查询卡牌",
+  "calls": 44,
+  "cards": 37,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "includeCovertCards",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "adjacentCards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RandomIntFromRangeWithStream": {
+  "category": "查询战局",
+  "calls": 41,
+  "cards": 26,
+  "params": [
+   {
+    "name": "minimum",
+    "type": "Int",
+    "dir": "in",
+    "default": "0"
+   },
+   {
+    "name": "maximum",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "randomResult",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GiveGuard": {
+  "category": "关键词与状态",
+  "calls": 25,
+  "cards": 21,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   }
+  ]
+ },
+ "FullyHealCard": {
+  "category": "攻防数值",
+  "calls": 33,
+  "cards": 31,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "healerCardID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "HealedAmount",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ResetUnitOperations": {
+  "category": "关键词与状态",
+  "calls": 3,
+  "cards": 3,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetAllCardsInFrontline": {
+  "category": "查询卡牌",
+  "calls": 18,
+  "cards": 18,
+  "params": [
+   {
+    "name": "includeCovertCards",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "SetCountdown": {
+  "category": "倒计时与计数",
+  "calls": 15,
+  "cards": 15,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "value",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "DecrementCountdown": {
+  "category": "倒计时与计数",
+  "calls": 15,
+  "cards": 15,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "countdownFinished",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "countdownFound",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetCardsPlayedThisTurn": {
+  "category": "查询战局",
+  "calls": 13,
+  "cards": 12,
+  "params": [
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RemoveFury": {
+  "category": "关键词与状态",
+  "calls": 21,
+  "cards": 5,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "skipAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   }
+  ]
+ },
+ "GiveFury": {
+  "category": "关键词与状态",
+  "calls": 26,
+  "cards": 11,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   }
+  ]
+ },
+ "RemoveBlitz": {
+  "category": "关键词与状态",
+  "calls": 36,
+  "cards": 16,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "skipAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   }
+  ]
+ },
+ "GetCardsInSupportLineBySide": {
+  "category": "查询卡牌",
+  "calls": 42,
+  "cards": 35,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "unitsOnly",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "includeCovertCards",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cards",
+    "type": "Array<Object<BaseCardObject>>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ChangeHeavyArmor": {
+  "category": "攻防数值",
+  "calls": 8,
+  "cards": 6,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "amount",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "changeType",
+    "type": "Enum<EChangeType>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "skipAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ChangeFrontlineLimiter": {
+  "category": "位置与控制",
+  "calls": 3,
+  "cards": 1,
+  "params": [
+   {
+    "name": "limiter",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "remove",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "DoesSideControlTheFrontline": {
+  "category": "查询战局",
+  "calls": 77,
+  "cards": 58,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "doesHe",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "SpawnCardInFrontline": {
+  "category": "生成与转化",
+  "calls": 108,
+  "cards": 29,
+  "params": [
+   {
+    "name": "card_name",
+    "type": "Name",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "spawnerID",
+    "type": "Int",
+    "dir": "in",
+    "default": "0"
+   },
+   {
+    "name": "campaignName",
+    "type": "Text",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "giveBlitz",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "spawnedCardID",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "salvageFaction",
+    "type": "Enum<EFactionEnum>",
+    "dir": "in",
+    "default": "b:0"
+   },
+   {
+    "name": "locationNumber",
+    "type": "Int",
+    "dir": "in",
+    "default": "-1"
+   },
+   {
+    "name": "makeVeteran",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "isMuster",
+    "type": "Bool",
+    "dir": "in",
+    "default": "true"
+   }
+  ]
+ },
+ "MoveMultipleCardsToTopOfOwnersDeck": {
+  "category": "抽牌与牌库",
+  "calls": 9,
+  "cards": 7,
+  "params": [
+   {
+    "name": "cardIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "positionFromTop",
+    "type": "Int",
+    "dir": "in",
+    "default": "0"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RemoveCardFromBoard": {
+  "category": "伤害与消灭",
+  "calls": 20,
+  "cards": 18,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "discarderID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "SpawnCardInDeckBySide": {
+  "category": "抽牌与牌库",
+  "calls": 29,
+  "cards": 27,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "card_name",
+    "type": "Name",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "spawnerID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "numberOfCards",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "salvageFaction",
+    "type": "Enum<EFactionEnum>",
+    "dir": "in",
+    "default": "b:0"
+   },
+   {
+    "name": "HideFromOpponent",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "bottom",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "shuffle",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "SkipDrawAnimation",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "RandomWithoutShuffle",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "spawnedCardIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "DrawSpecificCardFromDeckBySide": {
+  "category": "抽牌与牌库",
+  "calls": 48,
+  "cards": 42,
+  "params": [
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "cardSeen",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   }
+  ]
+ },
+ "CustomAbilityRemove": {
+  "category": "自定义能力与规则",
+  "calls": 80,
+  "cards": 41,
+  "params": [
+   {
+    "name": "ability",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "RemoveAllGivers",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "MakeCardsFight": {
+  "category": "伤害与消灭",
+  "calls": 16,
+  "cards": 16,
+  "params": [
+   {
+    "name": "unitThisSide",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "unitOppositeSide",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "AddToTriggerQueue": {
+  "category": "自定义能力与规则",
+  "calls": 6,
+  "cards": 6,
+  "params": [
+   {
+    "name": "Card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   }
+  ]
+ },
+ "GetCardsPlayedFromHandLastTurn": {
+  "category": "查询战局",
+  "calls": 10,
+  "cards": 5,
+  "params": [
+   {
+    "name": "CardIDsPlayedLastTurn",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "AddAttackUntilEndOfTurn": {
+  "category": "攻防数值",
+  "calls": 31,
+  "cards": 26,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "attackToAdd",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   }
+  ]
+ },
+ "GiveBond": {
+  "category": "关键词与状态",
+  "calls": 2,
+  "cards": 2,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "SetCardSeen": {
+  "category": "抽牌与牌库",
+  "calls": 9,
+  "cards": 9,
+  "params": [
+   {
+    "name": "cardID_Seen",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "IsTopDeckNavy": {
+  "category": "抽牌与牌库",
+  "calls": 7,
+  "cards": 6,
+  "params": [
+   {
+    "name": "deckSide",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "isNavy",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ShuffleDeckBySide": {
+  "category": "抽牌与牌库",
+  "calls": 18,
+  "cards": 16,
+  "params": [
+   {
+    "name": "sideToShuffle",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "skipSubAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ConvertCard": {
+  "category": "生成与转化",
+  "calls": 26,
+  "cards": 25,
+  "params": [
+   {
+    "name": "cardIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "convertToCardName",
+    "type": "Name",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "convertIntoCardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "skipTrigger",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "newCardIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "AddCustomGameplayTag": {
+  "category": "自定义能力与规则",
+  "calls": 8,
+  "cards": 5,
+  "params": [
+   {
+    "name": "TagToAdd",
+    "type": "Struct<GameplayTag>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cardToAdd",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RemoveCustomGameplayTag": {
+  "category": "自定义能力与规则",
+  "calls": 6,
+  "cards": 3,
+  "params": [
+   {
+    "name": "TagToRemove",
+    "type": "Struct<GameplayTag>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cardToRemove",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "removeAll",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "JSON_GetIntArray": {
+  "category": "持久状态(JSON)",
+  "calls": 50,
+  "cards": 20,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "variableName",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "values",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "found",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "JSON_AddToIntArray": {
+  "category": "持久状态(JSON)",
+  "calls": 34,
+  "cards": 15,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "variableName",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "value",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "found",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GiveKreditsBySide": {
+  "category": "指挥点",
+  "calls": 64,
+  "cards": 58,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "kredits",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "StealCardFromBoardToDeck": {
+  "category": "抽牌与牌库",
+  "calls": 2,
+  "cards": 2,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "deckSide",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GiveSalvage": {
+  "category": "关键词与状态",
+  "calls": 5,
+  "cards": 3,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RemoveSalvage": {
+  "category": "关键词与状态",
+  "calls": 3,
+  "cards": 1,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "skipAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   }
+  ]
+ },
+ "ShowCampaignMessage": {
+  "category": "提示与文本",
+  "calls": 205,
+  "cards": 53,
+  "params": [
+   {
+    "name": "message",
+    "type": "Text",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "showOnce",
+    "type": "Bool",
+    "dir": "in",
+    "default": "true"
+   },
+   {
+    "name": "showMulliganWhenFinished",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "delay",
+    "type": "Float",
+    "dir": "in",
+    "default": "0.0"
+   },
+   {
+    "name": "startOfGamea",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   }
+  ]
+ },
+ "GetKreditsBySide": {
+  "category": "指挥点",
+  "calls": 25,
+  "cards": 22,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "kredits",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "AddGameplayRestriction": {
+  "category": "自定义能力与规则",
+  "calls": 25,
+  "cards": 20,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "type",
+    "type": "Enum<EGameplayRestrictions>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "turnsToLast",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   }
+  ]
+ },
+ "AppendText": {
+  "category": "提示与文本",
+  "calls": 16,
+  "cards": 16,
+  "params": [
+   {
+    "name": "firstText",
+    "type": "Text",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "secondText",
+    "type": "Text",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "text",
+    "type": "Text",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GiveStarForCampaign": {
+  "category": "提示与文本",
+  "calls": 75,
+  "cards": 25,
+  "params": [
+   {
+    "name": "number",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   }
+  ]
+ },
+ "WhichStrategy": {
+  "category": "战局控制",
+  "calls": 18,
+  "cards": 16,
+  "params": [
+   {
+    "name": "Branches",
+    "type": "Enum<EnumCampaignStrategy>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "UpdateCampaignStarStatus": {
+  "category": "提示与文本",
+  "calls": 100,
+  "cards": 26,
+  "params": [
+   {
+    "name": "star",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "message",
+    "type": "Text",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "starStatus",
+    "type": "Enum<ECampaignStarStatus>",
+    "dir": "in",
+    "default": null
+   }
+  ]
+ },
+ "GetDestroyedCardsCountBySide": {
+  "category": "查询战局",
+  "calls": 91,
+  "cards": 23,
+  "params": [
+   {
+    "name": "sideToGet",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "count",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "EndMatch": {
+  "category": "战局控制",
+  "calls": 15,
+  "cards": 15,
+  "params": [
+   {
+    "name": "winnerSide",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "delay",
+    "type": "Float",
+    "dir": "in",
+    "default": null
+   }
+  ]
+ },
+ "IncrementObjectiveCounter": {
+  "category": "倒计时与计数",
+  "calls": 14,
+  "cards": 12,
+  "params": []
+ },
+ "SetObjectiveCounter": {
+  "category": "倒计时与计数",
+  "calls": 8,
+  "cards": 8,
+  "params": [
+   {
+    "name": "#0",
+    "type": "",
+    "dir": "",
+    "default": "0"
+   }
+  ]
+ },
+ "IsUsingStrategy": {
+  "category": "战局控制",
+  "calls": 5,
+  "cards": 2,
+  "params": [
+   {
+    "name": "strategy",
+    "type": "Enum<EnumCampaignStrategy>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "usingIt",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetMaxKreditsBySide": {
+  "category": "指挥点",
+  "calls": 16,
+  "cards": 11,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "maxkredits",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "DiscardRandomCardFromHand": {
+  "category": "手牌",
+  "calls": 20,
+  "cards": 17,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "discarderID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "discardedCardID",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GiveAmbush": {
+  "category": "关键词与状态",
+  "calls": 16,
+  "cards": 10,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   }
+  ]
+ },
+ "MoveUnitFromBoardToOwnersHand": {
+  "category": "手牌",
+  "calls": 24,
+  "cards": 22,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   }
+  ]
+ },
+ "GetTwoTargetedCards": {
+  "category": "查询卡牌",
+  "calls": 12,
+  "cards": 12,
+  "params": [
+   {
+    "name": "callerCard",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "hasFirstTarget",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "hasSecondTarget",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "firstTarget",
+    "type": "Object<BaseCardObject>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "secondTarget",
+    "type": "Object<BaseCardObject>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "BoardHasValidSecondTarget": {
+  "category": "查询卡牌",
+  "calls": 11,
+  "cards": 11,
+  "params": [
+   {
+    "name": "targetingCard",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "firstTarget",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "hasValidSecondTarget",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "possibleSecondTarget",
+    "type": "Object<BaseCardObject>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "reason",
+    "type": "Str",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "AddKreditsTax": {
+  "category": "指挥点",
+  "calls": 6,
+  "cards": 3,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "costToAdd",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "JSON_SetIntArray": {
+  "category": "持久状态(JSON)",
+  "calls": 13,
+  "cards": 6,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "variableName",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "values",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "found",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "SuppressMultipleUnits": {
+  "category": "关键词与状态",
+  "calls": 3,
+  "cards": 2,
+  "params": [
+   {
+    "name": "cardsToSuppress",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RemoveGameplayRestriction": {
+  "category": "自定义能力与规则",
+  "calls": 6,
+  "cards": 3,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "type",
+    "type": "Enum<EGameplayRestrictions>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "removeAll",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "JSON_RemoveFromIntArray": {
+  "category": "持久状态(JSON)",
+  "calls": 20,
+  "cards": 7,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "variableName",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "value",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "found",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "MoveUnitFromSupportToFrontLine": {
+  "category": "位置与控制",
+  "calls": 9,
+  "cards": 8,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GiveMobilize": {
+  "category": "关键词与状态",
+  "calls": 7,
+  "cards": 7,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "DiscardCardFromDeck": {
+  "category": "抽牌与牌库",
+  "calls": 11,
+  "cards": 11,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "discarderID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "skipTriggers",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "skipVisuals",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "success",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RemoveGuard": {
+  "category": "关键词与状态",
+  "calls": 12,
+  "cards": 9,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "skipAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "RemoveAllGivers",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   }
+  ]
+ },
+ "GetCardsPlayedFromHandThisTurn": {
+  "category": "查询战局",
+  "calls": 32,
+  "cards": 7,
+  "params": [
+   {
+    "name": "CardIDsPlayedThisTurn",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetUnitTypeCountOnBoard": {
+  "category": "查询卡牌",
+  "calls": 3,
+  "cards": 3,
+  "params": [
+   {
+    "name": "SideToGet",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "TypeCount",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "Get_X_AndMoreAttackCardsOnBoard": {
+  "category": "查询卡牌",
+  "calls": 7,
+  "cards": 5,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "cardsIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "Attack",
+    "type": "Int",
+    "dir": "in",
+    "default": "4"
+   },
+   {
+    "name": "includeCovert",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   }
+  ]
+ },
+ "RemovePin": {
+  "category": "关键词与状态",
+  "calls": 10,
+  "cards": 9,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "PlayCardDirectlyFromHand": {
+  "category": "手牌",
+  "calls": 15,
+  "cards": 14,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "toFrontline",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "locationNumber",
+    "type": "Int",
+    "dir": "in",
+    "default": "-1"
+   }
+  ]
+ },
+ "AddDefenseToMultipleCards": {
+  "category": "攻防数值",
+  "calls": 2,
+  "cards": 2,
+  "params": [
+   {
+    "name": "receiverIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "amount",
+    "type": "Int",
+    "dir": "in",
+    "default": "-2"
+   },
+   {
+    "name": "giverCardID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ForceCardChangeLocation": {
+  "category": "位置与控制",
+  "calls": 10,
+  "cards": 4,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "newLocation",
+    "type": "Enum<ECardLocationEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "newLocationNumber",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "moved",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "oldLocation",
+    "type": "Enum<ECardLocationEnum>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "oldLocationNumber",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "JSON_GetString": {
+  "category": "持久状态(JSON)",
+  "calls": 26,
+  "cards": 12,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "variableName",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "value",
+    "type": "Str",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "found",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "AdjustCardPositionInDeck": {
+  "category": "抽牌与牌库",
+  "calls": 2,
+  "cards": 1,
+  "params": [
+   {
+    "name": "deckSide",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "cardToAdjust",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "positionFromTop",
+    "type": "Int",
+    "dir": "in",
+    "default": "0"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetOperationKreditsSpentThisTurn": {
+  "category": "指挥点",
+  "calls": 4,
+  "cards": 2,
+  "params": [
+   {
+    "name": "kreditsSpentThisTurn",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ShowTutorialMessage": {
+  "category": "提示与文本",
+  "calls": 30,
+  "cards": 12,
+  "params": [
+   {
+    "name": "message",
+    "type": "Text",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "abilityString",
+    "type": "Str",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "delay",
+    "type": "Float",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ResolveTriggerQueue": {
+  "category": "自定义能力与规则",
+  "calls": 1,
+  "cards": 1,
+  "params": []
+ },
+ "TriggerDeployment": {
+  "category": "伤害与消灭",
+  "calls": 2,
+  "cards": 2,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetTotalKreditsLostThisBattle": {
+  "category": "指挥点",
+  "calls": 11,
+  "cards": 3,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "kreditsLost",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RemoveImmune": {
+  "category": "关键词与状态",
+  "calls": 15,
+  "cards": 9,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "skipAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   }
+  ]
+ },
+ "GiveImmune": {
+  "category": "关键词与状态",
+  "calls": 14,
+  "cards": 9,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RemoveGameplaySideEffect": {
+  "category": "自定义能力与规则",
+  "calls": 4,
+  "cards": 1,
+  "params": [
+   {
+    "name": "SideToRemove",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "EffectTag",
+    "type": "Struct<GameplayTag>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "InstigatorCard",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ApplyGameplaySideEffect": {
+  "category": "自定义能力与规则",
+  "calls": 2,
+  "cards": 1,
+  "params": [
+   {
+    "name": "SideToApply",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "EffectTag",
+    "type": "Struct<GameplayTag>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "InstigatorCard",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": "self"
+   },
+   {
+    "name": "DurationPolicy",
+    "type": "Enum<EDurationPolicy>",
+    "dir": "in",
+    "default": "b:3"
+   },
+   {
+    "name": "TurnsToLast",
+    "type": "Int",
+    "dir": "in",
+    "default": "0"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RemoveAmbush": {
+  "category": "关键词与状态",
+  "calls": 11,
+  "cards": 5,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "skipAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "removeAllGivers",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   }
+  ]
+ },
+ "GiveSmokescreen": {
+  "category": "关键词与状态",
+  "calls": 9,
+  "cards": 9,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   }
+  ]
+ },
+ "TriggerDestruction": {
+  "category": "伤害与消灭",
+  "calls": 6,
+  "cards": 5,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "StealSide",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "RemoveDestruction",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetAllCardsPlayedThisBattle": {
+  "category": "查询战局",
+  "calls": 1,
+  "cards": 1,
+  "params": [
+   {
+    "name": "playedCardsIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetHQDefenseAtStartOfTurn": {
+  "category": "查询战局",
+  "calls": 2,
+  "cards": 1,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "HQDefenseAtStartOfTurn",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetDestroyedCardsIDsByTurn": {
+  "category": "查询战局",
+  "calls": 2,
+  "cards": 2,
+  "params": [
+   {
+    "name": "turnID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "destroyedCardsIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GiveRandomCombatKeyword": {
+  "category": "关键词与状态",
+  "calls": 4,
+  "cards": 4,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "keywordGiven",
+    "type": "Enum<ECombatKeyword>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "success",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "ChangedPinnedTurns": {
+  "category": "关键词与状态",
+  "calls": 1,
+  "cards": 1,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "turnsToChange",
+    "type": "Int",
+    "dir": "in",
+    "default": "2"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "SalvageMultipleUnits": {
+  "category": "关键词与状态",
+  "calls": 2,
+  "cards": 2,
+  "params": [
+   {
+    "name": "cardsToSalvage",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "getFrontlineLimit": {
+  "category": "位置与控制",
+  "calls": 2,
+  "cards": 2,
+  "params": [
+   {
+    "name": "isFrontlineLimited",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetMainNationForSide": {
+  "category": "查询战局",
+  "calls": 1,
+  "cards": 1,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "mainNation",
+    "type": "Enum<EFactionEnum>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "SetCardsSeenByCipher": {
+  "category": "抽牌与牌库",
+  "calls": 1,
+  "cards": 1,
+  "params": [
+   {
+    "name": "numberOfCardsSeen",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetDestroyedCardsIDsThisBattle": {
+  "category": "查询战局",
+  "calls": 12,
+  "cards": 5,
+  "params": [
+   {
+    "name": "destroyedCardsIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GetUnitDestroyedThisTurn": {
+  "category": "查询战局",
+  "calls": 1,
+  "cards": 1,
+  "params": [
+   {
+    "name": "UnitDestroyed",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "AddIntelToCard": {
+  "category": "关键词与状态",
+  "calls": 5,
+  "cards": 1,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "amount",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RevealCard": {
+  "category": "抽牌与牌库",
+  "calls": 2,
+  "cards": 2,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RemoveSmokescreen": {
+  "category": "关键词与状态",
+  "calls": 8,
+  "cards": 8,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "RemoveAllGivers",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "skipAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   }
+  ]
+ },
+ "SpawnMultipleCardsOnBattlefield": {
+  "category": "生成与转化",
+  "calls": 11,
+  "cards": 5,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "Frontline",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "cardNames",
+    "type": "Array<Name>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "spawnerID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "giveBlitz",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "spawnedCardIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "makeVeteran",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "isMuster",
+    "type": "Bool",
+    "dir": "in",
+    "default": "true"
+   }
+  ]
+ },
+ "ReleaseControlOfEnemyUnit": {
+  "category": "位置与控制",
+  "calls": 2,
+  "cards": 2,
+  "params": [
+   {
+    "name": "card",
+    "type": "Object<BaseCardObject>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "originalLocation",
+    "type": "Enum<ECardLocationEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "originalSide",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "b:0"
+   }
+  ]
+ },
+ "GetClientSide": {
+  "category": "查询战局",
+  "calls": 2,
+  "cards": 2,
+  "params": [
+   {
+    "name": "OutClientSide",
+    "type": "Enum<ESideEnum>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RemoveMultipleCardsFromBoard": {
+  "category": "伤害与消灭",
+  "calls": 6,
+  "cards": 1,
+  "params": [
+   {
+    "name": "cardIDs",
+    "type": "Array<Int>",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "discarderID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Bool",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "GiveAlpine": {
+  "category": "关键词与状态",
+  "calls": 2,
+  "cards": 1,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   }
+  ]
+ },
+ "RemoveAlpine": {
+  "category": "关键词与状态",
+  "calls": 2,
+  "cards": 1,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "skipAction",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "giverID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   }
+  ]
+ },
+ "SpawnNextToCard": {
+  "category": "生成与转化",
+  "calls": 2,
+  "cards": 2,
+  "params": [
+   {
+    "name": "card_name",
+    "type": "Name",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "spawnerId",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "spawnedCardID",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   },
+   {
+    "name": "copySpawnerAttack",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "copySpawnerDefense",
+    "type": "Bool",
+    "dir": "in",
+    "default": "false"
+   },
+   {
+    "name": "salvageFaction",
+    "type": "Enum<EFactionEnum>",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "makeVeteran",
+    "type": "Bool",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "isMuster",
+    "type": "Bool",
+    "dir": "in",
+    "default": "true"
+   }
+  ]
+ },
+ "GetAllyNationForSide": {
+  "category": "查询战局",
+  "calls": 1,
+  "cards": 1,
+  "params": [
+   {
+    "name": "side",
+    "type": "Enum<ESideEnum>",
+    "dir": "in",
+    "default": "self.side"
+   },
+   {
+    "name": "allyNation",
+    "type": "Enum<EFactionEnum>",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ },
+ "RemoveBond": {
+  "category": "关键词与状态",
+  "calls": 1,
+  "cards": 1,
+  "params": [
+   {
+    "name": "cardID",
+    "type": "Int",
+    "dir": "in",
+    "default": null
+   },
+   {
+    "name": "instigatorID",
+    "type": "Int",
+    "dir": "in",
+    "default": "self.cardID"
+   },
+   {
+    "name": "qqq",
+    "type": "Int",
+    "dir": "out",
+    "default": null
+   }
+  ]
+ }
+}

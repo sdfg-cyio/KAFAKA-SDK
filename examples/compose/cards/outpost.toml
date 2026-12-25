@@ -1,0 +1,30 @@
+name = "outpost"
+type = "infantry"
+nation = "Germany"
+kredits = 3
+attack = 2
+defense = 4
+operation_cost = 1
+keywords = ["guard"]
+title_zh = "前哨补给队"
+title_en = "OUTPOST SUPPLY TEAM"
+text_zh = "部署：抽 1 张牌。友方回合开始时获得 +1 攻击力，结束时抽 1 张牌。亡语：抽 2 张牌。"
+text_en = "Deployment: Draw a card. At the start of your turn, gain +1 attack. At the end of your turn, draw a card. Destruction: Draw 2 cards."
+
+[effects]
+OnPlayedFromHand = "DrawCardsFromDeckBySide(numCards=1)"
+OnDestroyed = "DrawCardsFromDeckBySide(numCards=2)"
+OnStartOfTurn = '''
+self.IsSideActive(self.side, active->mine)
+self.IsLocatedOnBoard(isIt->onboard)
+if $mine and $onboard
+    ChangeAttack(card=self, amount=1, changeType=b:1)
+end
+'''
+OnEndOfTurn = '''
+self.IsSideActive(self.side, active->mine)
+self.IsLocatedOnBoard(isIt->onboard)
+if $mine and $onboard
+    DrawCardsFromDeckBySide(numCards=1)
+end
+'''

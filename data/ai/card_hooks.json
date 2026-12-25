@@ -1,0 +1,912 @@
+{
+ "after_deploy": {
+  "cards": [
+   "card_unit_13th_engineers_battalion",
+   "card_unit_8e_tirailleurs_marocains",
+   "card_unit_les_terribles"
+  ],
+  "label": "部署之后",
+  "note": "u 一方部署了另一个单位 new、部署效果结算完之后（散兵团/骇人/工兵）",
+  "sig": "after_deploy(sim, u, new)"
+ },
+ "ally_converted": {
+  "cards": [
+   "card_unit_312th_novgorod"
+  ],
+  "label": "友方转换",
+  "note": "u 一方转换了 n 张牌（一次转换效果算一次，诺夫哥罗德送摩托化步兵）",
+  "sig": "ally_converted(sim, u, n)"
+ },
+ "ally_deployed": {
+  "cards": [
+   "card_unit_96_infantry_regiment",
+   "card_unit_oxford_old",
+   "card_unit_the_123s_old"
+  ],
+  "label": "友方部署",
+  "note": "u 一方部署了另一个单位 new 之后（第 96 步兵团自毁）",
+  "sig": "ally_deployed(sim, u, new)"
+ },
+ "ally_destroyed": {
+  "cards": [
+   "card_unit_11th_signal_battalion"
+  ],
+  "label": "友方阵亡",
+  "note": "u 一方的其他单位被消灭后",
+  "sig": "ally_destroyed(sim, u, dead)"
+ },
+ "ally_draw": {
+  "cards": [
+   "card_unit_m3a3_honey_desert"
+  ],
+  "label": "友方抽牌",
+  "note": "u 一方每抽 1 张",
+  "sig": "ally_draw(sim, u)"
+ },
+ "ally_entered": {
+  "cards": [
+   "card_unit_139_gebirgsjager",
+   "card_unit_13_gebirgsjager",
+   "card_unit_1st_infantry_regiment_us"
+  ],
+  "label": "进入战场",
+  "note": "u 一方有另一个单位进入战场（部署或刷出）后（永先者团）",
+  "sig": "ally_entered(sim, u, new)"
+ },
+ "ally_forecast": {
+  "cards": [
+   "card_unit_kawanishi_h8k"
+  ],
+  "label": "友方预报",
+  "note": "u 一方预报后（H8K 抽 1）",
+  "sig": "ally_forecast(sim, u)"
+ },
+ "ally_intel": {
+  "cards": [
+   "card_unit_16th_tarnow_regiment",
+   "card_unit_legion_pol",
+   "card_unit_thunder_division"
+  ],
+  "label": "友方情报",
+  "note": "u 一方使用情报牌后（军团 +1+1、塔尔努夫送军团抽牌、雷兵团） intel_spawns = True              标记“送单位”类（后结算，新送来的军团不吃这一次）",
+  "sig": "ally_intel(sim, u)"
+ },
+ "ally_operated": {
+  "cards": [
+   "card_unit_2nd_michigan",
+   "card_unit_30_infantry_regiment",
+   "card_unit_3_panzergrenadier",
+   "card_unit_blue_legion",
+   "card_unit_panther_a_zimm"
+  ],
+  "label": "友方行动后",
+  "note": "u 一方的单位 x 移动/攻击、付了 paid 点行动费之后（蓝色军团）",
+  "sig": "ally_operated(sim, u, x, paid)"
+ },
+ "ally_order": {
+  "cards": [
+   "card_unit_cameronians",
+   "card_unit_commandos_old"
+  ],
+  "label": "友方下指令",
+  "note": "u 一方每打出一张指令后（卡梅伦团：第二张指令抽 2）",
+  "sig": "ally_order(sim, u)"
+ },
+ "ally_survived": {
+  "cards": [
+   "card_unit_sturmovik_pol"
+  ],
+  "label": "",
+  "note": "",
+  "sig": "ally_survived"
+ },
+ "ally_unit_added": {
+  "cards": [
+   "card_unit_wolfhounds",
+   "card_unit_wolfhounds_vet"
+  ],
+  "label": "",
+  "note": "",
+  "sig": "ally_unit_added"
+ },
+ "alpine_aura": {
+  "cards": [
+   "card_unit_67th_baranovichi"
+  ],
+  "label": "",
+  "note": "",
+  "sig": "alpine_aura"
+ },
+ "atk_raised": {
+  "cards": [
+   "card_unit_sd_kfz_10_38"
+  ],
+  "label": "攻击力被提升",
+  "note": "u 的攻击力被别的牌提升了 n 点后（Sd Kfz 10 PaK 38：再 +1 到回合结束） 只有传了 sim 的 buff/temp_atk 才触发；src 是 u 自己时不触发（蓝图：instigatorID != 自己）",
+  "sig": "atk_raised(sim, u, n)"
+ },
+ "attacked": {
+  "cards": [
+   "card_unit_bm_13n_us6",
+   "card_unit_raf_mustang",
+   "card_unit_whirlwind"
+  ],
+  "label": "被攻击",
+  "note": "返回 True = 这次攻击不结算（如 BM-13N 撤回手牌）",
+  "sig": "attacked(sim, u, a) -> True"
+ },
+ "attacking": {
+  "cards": [
+   "card_unit_heinkel_he_115_inv",
+   "card_unit_ki_30_ann",
+   "card_unit_ki_51_sonia",
+   "card_unit_meteor",
+   "card_unit_panzer_iv_home"
+  ],
+  "label": "发起攻击时",
+  "note": "战斗结算之前（流星：按当时攻防复制进牌库）",
+  "sig": "attacking(sim, u, t)"
+ },
+ "aura": {
+  "cards": [
+   "card_unit_a5m4_claude",
+   "card_unit_storm_division"
+  ],
+  "label": "友方光环",
+  "note": "u 在场时给同一方的其他单位 x 的加成（岚兵团），每个动作后重算",
+  "sig": "aura(sim, u, x) -> (攻, 防)"
+ },
+ "choose_one": {
+  "cards": [
+   "card_event_advanced_imperial_rnd",
+   "card_event_advanced_reich_research",
+   "card_event_advanced_reich_research_old",
+   "card_event_advanced_royal_research",
+   "card_event_advanced_royal_research_old",
+   "card_event_advanced_soviet_research",
+   "card_event_advanced_us_research",
+   "card_event_compromise",
+   "card_event_diy_ch_flight_a",
+   "card_event_expanded_imperial_rnd",
+   "card_event_expanded_reich_research",
+   "card_event_expanded_reich_research_old",
+   "card_event_expanded_royal_research",
+   "card_event_expanded_royal_research_old",
+   "card_event_expanded_soviet_research",
+   "card_event_expanded_us_research",
+   "card_event_form_battle_line",
+   "card_event_imperial_research",
+   "card_event_naval_battle",
+   "card_event_production_order",
+   "card_event_reich_research",
+   "card_event_reich_research_old",
+   "card_event_resistance",
+   "card_event_royal_research",
+   "card_event_royal_research_old",
+   "card_event_soviet_military_research",
+   "card_event_strategic_focus",
+   "card_event_us_military_research"
+  ],
+  "label": "抉择牌",
+  "note": "0 = 卡面第一个选项",
+  "sig": "choose_one = True"
+ },
+ "combat_cap": {
+  "cards": [
+   "card_unit_2nd_california",
+   "card_unit_2nd_california_old"
+  ],
+  "label": "",
+  "note": "",
+  "sig": "combat_cap"
+ },
+ "cost": {
+  "cards": [
+   "card_event_cross_of_lorraine",
+   "card_event_sea_patrol",
+   "card_unit_122nd_korsun",
+   "card_unit_b_24_d",
+   "card_unit_short_wellington"
+  ],
+  "label": "打出费用",
+  "note": "随场面变化的费用（B-24D）；费用变化：钩子也用于洛林十字（敌方手牌越多越便宜）",
+  "sig": "cost(sim, c) -> int"
+ },
+ "cost_aura": {
+  "cards": [
+   "card_unit_85_pioneer_company_old",
+   "card_unit_raf_mustang"
+  ],
+  "label": "",
+  "note": "",
+  "sig": "cost_aura"
+ },
+ "dealt": {
+  "cards": [
+   "card_unit_77th_regiment",
+   "card_unit_85mm_d44",
+   "card_unit_b_26_bretagne_old",
+   "card_unit_b_26_marauder_old",
+   "card_unit_fiat_g50",
+   "card_unit_lancaster_biii",
+   "card_unit_sissi",
+   "card_unit_stz_5_katyusha"
+  ],
+  "label": "造成战斗伤害后",
+  "note": "",
+  "sig": "dealt(sim, u, t, n)"
+ },
+ "deploy": {
+  "cards": [
+   "card_unit_101st_airborne",
+   "card_unit_116th_infantry_regiment",
+   "card_unit_15_aufklarungs",
+   "card_unit_15th_engineers",
+   "card_unit_15th_wolves_regiment",
+   "card_unit_18th_bersaglieri",
+   "card_unit_20_panzergrenadier",
+   "card_unit_20_panzergrenadier_old",
+   "card_unit_2nd_alpini",
+   "card_unit_2nd_para_c",
+   "card_unit_2nd_raiding_brigade",
+   "card_unit_2nd_west_africa",
+   "card_unit_327th_pathfinders",
+   "card_unit_332nd_engineers",
+   "card_unit_336th_guards_naval",
+   "card_unit_3rd_carpathian",
+   "card_unit_3rd_morskoi_pekhoty",
+   "card_unit_40_panzergrenadier",
+   "card_unit_44th_silesia",
+   "card_unit_503rd_motors",
+   "card_unit_5e_cuirassier",
+   "card_unit_5th_rangers",
+   "card_unit_6th_motor_rifles_sov",
+   "card_unit_740th_rifle_regiment",
+   "card_unit_albacore",
+   "card_unit_arado_ar_196",
+   "card_unit_b_17",
+   "card_unit_b_24_j",
+   "card_unit_b_25_mitchell",
+   "card_unit_b_29_super_fortress",
+   "card_unit_black_prince",
+   "card_unit_churchill_mk_iii_avre",
+   "card_unit_dinah_iii",
+   "card_unit_fifth_ohio",
+   "card_unit_flammpanzer",
+   "card_unit_french_expedition_old",
+   "card_unit_frontier_force",
+   "card_unit_fw_190_f",
+   "card_unit_gordon_highlanders",
+   "card_unit_hampshire_regiment",
+   "card_unit_heinkel_he_219",
+   "card_unit_henschel_he_129",
+   "card_unit_kawanishi_h8k",
+   "card_unit_kv_85",
+   "card_unit_kyoto_regiment",
+   "card_unit_la_decima",
+   "card_unit_maus",
+   "card_unit_middlesex_regiment",
+   "card_unit_no_46_commando",
+   "card_unit_no_9_commando",
+   "card_unit_panzer_35_t",
+   "card_unit_panzer_i_a",
+   "card_unit_panzer_iii_f",
+   "card_unit_panzer_iii_h",
+   "card_unit_queens_own",
+   "card_unit_railway_gun_leopold",
+   "card_unit_the_glamour_boys",
+   "card_unit_tiger_moth",
+   "card_unit_type94_tk",
+   "card_unit_welsh_guards",
+   "card_unit_yokosuka_e14y",
+   "card_unit_zero"
+  ],
+  "label": "部署效果",
+  "note": "",
+  "sig": "deploy(sim, c, t)"
+ },
+ "deploy_choose_one": {
+  "cards": [
+   "card_unit_5th_rangers",
+   "card_unit_740th_rifle_regiment",
+   "card_unit_hampshire_regiment"
+  ],
+  "label": "部署多选",
+  "note": "部署时 N 选 1（开发：740 团三选一），k = 0..N-1",
+  "sig": "deploy_choose_one = N（整数）"
+ },
+ "deploy_targets": {
+  "cards": [
+   "card_unit_101st_airborne",
+   "card_unit_116th_infantry_regiment",
+   "card_unit_15th_wolves_regiment",
+   "card_unit_2nd_para_c",
+   "card_unit_2nd_raiding_brigade",
+   "card_unit_327th_pathfinders",
+   "card_unit_336th_guards_naval",
+   "card_unit_3rd_carpathian",
+   "card_unit_40_panzergrenadier",
+   "card_unit_albacore",
+   "card_unit_b_24_j",
+   "card_unit_fifth_ohio",
+   "card_unit_flammpanzer",
+   "card_unit_fw_190_f",
+   "card_unit_gordon_highlanders",
+   "card_unit_heinkel_he_219",
+   "card_unit_henschel_he_129",
+   "card_unit_kv_85",
+   "card_unit_kyoto_regiment",
+   "card_unit_la_decima",
+   "card_unit_maus",
+   "card_unit_no_9_commando",
+   "card_unit_queens_own",
+   "card_unit_tiger_moth",
+   "card_unit_welsh_guards",
+   "card_unit_zero"
+  ],
+  "label": "部署目标",
+  "note": "缺省 [0]（无目标）",
+  "sig": "deploy_targets(sim, c) -> [id]"
+ },
+ "destroyed": {
+  "cards": [
+   "card_unit_178th_guard_rifles",
+   "card_unit_1st_recon",
+   "card_unit_289th_gatchina",
+   "card_unit_388th_independent",
+   "card_unit_414th_rifles",
+   "card_unit_55th_rifles",
+   "card_unit_61st_infantry_regiment",
+   "card_unit_97th_rifles",
+   "card_unit_9th_bersaglieri",
+   "card_unit_gladiator",
+   "card_unit_ilyushin_10",
+   "card_unit_ki_61_i_tei",
+   "card_unit_kikka_jet",
+   "card_unit_kurume_regiment",
+   "card_unit_kyoto_regiment",
+   "card_unit_the_professionals",
+   "card_unit_yak_9"
+  ],
+  "label": "亡计",
+  "note": "",
+  "sig": "destroyed(sim, u)"
+ },
+ "dmg_bonus": {
+  "cards": [
+   "card_unit_238th_regiment",
+   "card_unit_henschel_he_129",
+   "card_unit_macchi_c205"
+  ],
+  "label": "战斗伤害加成",
+  "note": "",
+  "sig": "dmg_bonus(sim, u, t) -> int"
+ },
+ "enemy_destroyed": {
+  "cards": [
+   "card_unit_158_nachschub"
+  ],
+  "label": "敌方阵亡",
+  "note": "u 的对方有单位被消灭后（第 158 补给营）",
+  "sig": "enemy_destroyed(sim, u, dead)"
+ },
+ "enemy_draw": {
+  "cards": [
+   "card_unit_kv_1_1941"
+  ],
+  "label": "敌方抽牌",
+  "note": "u 的对方每抽 1 张",
+  "sig": "enemy_draw(sim, u)"
+ },
+ "enemy_order": {
+  "cards": [
+   "card_unit_169_grenadiers"
+  ],
+  "label": "敌方下指令",
+  "note": "u 的对方每打出一张指令后（169 掷弹兵：对方随机弃一张）",
+  "sig": "enemy_order(sim, u)"
+ },
+ "gone_after_attack": {
+  "cards": [
+   "card_unit_4tp",
+   "card_unit_meteor"
+  ],
+  "label": "攻击后移出",
+  "note": "攻击结算后移出场（不算消灭）",
+  "sig": "gone_after_attack = True"
+ },
+ "hand_enemy_draw": {
+  "cards": [
+   "card_unit_4th_guards_rifles"
+  ],
+  "label": "手牌中：敌方抽牌",
+  "note": "c 在手里、对方每抽 1 张",
+  "sig": "hand_enemy_draw(sim, c)"
+ },
+ "hq_floor": {
+  "cards": [
+   "card_unit_m26_pershing"
+  ],
+  "label": "总部保底",
+  "note": "为 True 时 u 一方指挥部不低于 1",
+  "sig": "hq_floor(sim, u) -> bool"
+ },
+ "intel_spawns": {
+  "cards": [
+   "card_unit_16th_tarnow_regiment"
+  ],
+  "label": "",
+  "note": "",
+  "sig": "intel_spawns"
+ },
+ "keeps_shock": {
+  "cards": [
+   "card_unit_t_34_85_1945"
+  ],
+  "label": "冲击后不失去冲击",
+  "note": "",
+  "sig": "keeps_shock = True"
+ },
+ "kw_aura": {
+  "cards": [
+   "card_unit_909th_roslavl",
+   "card_unit_obice_da_75_13",
+   "card_unit_panzer_iii_f"
+  ],
+  "label": "词条光环",
+  "note": "u 在场时给同一方的单位 x 加词条（909 团：友方步兵闪击）",
+  "sig": "kw_aura(sim, u, x) -> {词条: True}"
+ },
+ "moved": {
+  "cards": [
+   "card_unit_panther_a"
+  ],
+  "label": "",
+  "note": "",
+  "sig": "moved"
+ },
+ "options": {
+  "cards": [
+   "card_event_admiral_hipper",
+   "card_event_aerosani",
+   "card_event_air_power",
+   "card_event_arming_resistance",
+   "card_event_attack_in_the_colonies",
+   "card_event_aunt_frieda_old",
+   "card_event_battleship_row",
+   "card_event_bismarck",
+   "card_event_blast",
+   "card_event_bolster_the_ranks",
+   "card_event_bombing_raid",
+   "card_event_burning_sky",
+   "card_event_burst_of_fire",
+   "card_event_buzz_bomb",
+   "card_event_chain_home",
+   "card_event_close_air_support",
+   "card_event_combined_arms",
+   "card_event_commando_raid_old",
+   "card_event_cross_of_lorraine",
+   "card_event_dagger_has_struck",
+   "card_event_defend_in_depth",
+   "card_event_desert_rats",
+   "card_event_dilemma",
+   "card_event_diy_ch_delay",
+   "card_event_duress",
+   "card_event_encirclement",
+   "card_event_exhaust_all_options",
+   "card_event_ferocious_assault",
+   "card_event_fighter_frieda_old",
+   "card_event_firebomb",
+   "card_event_firewall",
+   "card_event_fog_of_war",
+   "card_event_for_freedom",
+   "card_event_hammer_home_old",
+   "card_event_hms_belfast",
+   "card_event_hms_formidable",
+   "card_event_honor_and_loyalty_old",
+   "card_event_honorable_death",
+   "card_event_kangaroo_transport_old",
+   "card_event_land_of_the_free",
+   "card_event_long_lance",
+   "card_event_minority_recruits",
+   "card_event_monty",
+   "card_event_naval_power",
+   "card_event_old_hares",
+   "card_event_overpower",
+   "card_event_quinine",
+   "card_event_rain2_deluge3",
+   "card_event_saar_probe",
+   "card_event_sally",
+   "card_event_sea_patrol",
+   "card_event_second_front_old",
+   "card_event_shifting_attack",
+   "card_event_sky_barons",
+   "card_event_sloped_armor",
+   "card_event_storm3_tropical_storm3",
+   "card_event_storm4_cyclone3",
+   "card_event_sunny3_jungle_fever2",
+   "card_event_supply_shipment",
+   "card_event_suppression_fire",
+   "card_event_surprise_attack",
+   "card_event_surveil",
+   "card_event_synthetic_rubber",
+   "card_event_tank_frieda_old",
+   "card_event_tank_wedge",
+   "card_event_the_commonwealth",
+   "card_event_the_hammer",
+   "card_event_type_xxi_boat",
+   "card_event_uss_missouri",
+   "card_event_uss_sullivans",
+   "card_event_v1_flying_bomb",
+   "card_event_victory_banners",
+   "card_event_wolfpack",
+   "card_event_wolfpack_old",
+   "card_event_z_special_unit"
+  ],
+  "label": "指令选项",
+  "note": "缺省：choose_one 的牌 [(0,0),(0,1)]，其余 [(0,0)]",
+  "sig": "options(sim, c) -> [(t, k)]"
+ },
+ "play": {
+  "cards": [
+   "card_event_7075_aluminium",
+   "card_event_a_few_good_men",
+   "card_event_aans",
+   "card_event_active_sonar",
+   "card_event_admiral_hipper",
+   "card_event_advanced_imperial_rnd",
+   "card_event_advanced_reich_research",
+   "card_event_advanced_reich_research_old",
+   "card_event_advanced_royal_research",
+   "card_event_advanced_royal_research_old",
+   "card_event_advanced_soviet_research",
+   "card_event_advanced_us_research",
+   "card_event_aerial_reconaissance",
+   "card_event_aerosani",
+   "card_event_air_defense",
+   "card_event_air_power",
+   "card_event_airstrike_new",
+   "card_event_alpenfestung",
+   "card_event_ancient_empire_old",
+   "card_event_anders_army",
+   "card_event_anzac_spirit",
+   "card_event_arctic_convoy",
+   "card_event_area_bombardment",
+   "card_event_arming_resistance",
+   "card_event_arming_resistance_old",
+   "card_event_assault",
+   "card_event_asw_patrol",
+   "card_event_attack_in_the_colonies",
+   "card_event_audacity",
+   "card_event_aunt_frieda_old",
+   "card_event_balloon_bombs",
+   "card_event_banzai_charge",
+   "card_event_battleship_row",
+   "card_event_bismarck",
+   "card_event_blast",
+   "card_event_bletchley_park",
+   "card_event_bletchley_park_old",
+   "card_event_blitz_doctrine",
+   "card_event_blitz_doctrine_old",
+   "card_event_blitzkrieg",
+   "card_event_bolster_the_ranks",
+   "card_event_bomber_mafia",
+   "card_event_bombing_raid",
+   "card_event_bridge_too_far",
+   "card_event_burning_sky",
+   "card_event_burst_of_fire",
+   "card_event_buzz_bomb",
+   "card_event_by_the_sword",
+   "card_event_capitulation",
+   "card_event_careless_talk",
+   "card_event_chain_home",
+   "card_event_close_air_support",
+   "card_event_close_combat",
+   "card_event_cold_trap",
+   "card_event_combined_arms",
+   "card_event_combined_chiefs_of_staff",
+   "card_event_commando_raid_old",
+   "card_event_compromise",
+   "card_event_contest_doctrine",
+   "card_event_contest_doctrine_old",
+   "card_event_convoy_175",
+   "card_event_corps_command",
+   "card_event_counter_strike",
+   "card_event_cross_of_lorraine",
+   "card_event_dagger_has_struck",
+   "card_event_dawn_and_dusk",
+   "card_event_death_from_above",
+   "card_event_deep_operation",
+   "card_event_defend_in_depth",
+   "card_event_delaying_tactics",
+   "card_event_depth_charges",
+   "card_event_depths_of_winter",
+   "card_event_desert_rats",
+   "card_event_desperate_measures",
+   "card_event_dilemma",
+   "card_event_diy_ch_airlift",
+   "card_event_diy_ch_ammo",
+   "card_event_diy_ch_bagration",
+   "card_event_diy_ch_berlin",
+   "card_event_diy_ch_bob",
+   "card_event_diy_ch_collapse",
+   "card_event_diy_ch_delay",
+   "card_event_diy_ch_flight_a",
+   "card_event_diy_ch_fuel",
+   "card_event_diy_ch_homewar",
+   "card_event_diy_ch_kiev",
+   "card_event_diy_ch_lastfight",
+   "card_event_diy_ch_moscow",
+   "card_event_diy_ch_moscow_cm",
+   "card_event_diy_ch_newtank",
+   "card_event_diy_ch_normandy",
+   "card_event_diy_ch_prokhorovka",
+   "card_event_diy_ch_reinforce",
+   "card_event_diy_ch_reinforce_de",
+   "card_event_diy_ch_research_allied",
+   "card_event_diy_ch_satellites",
+   "card_event_diy_ch_west",
+   "card_event_diy_ch_winter",
+   "card_event_dowding_system",
+   "card_event_duress",
+   "card_event_encirclement",
+   "card_event_enigma",
+   "card_event_exhaust_all_options",
+   "card_event_expanded_imperial_rnd",
+   "card_event_expanded_reich_research",
+   "card_event_expanded_reich_research_old",
+   "card_event_expanded_royal_research",
+   "card_event_expanded_royal_research_old",
+   "card_event_expanded_soviet_research",
+   "card_event_expanded_us_research",
+   "card_event_fast_heinz",
+   "card_event_ferocious_assault",
+   "card_event_fighter_frieda_old",
+   "card_event_final_attack",
+   "card_event_firebomb",
+   "card_event_firewall",
+   "card_event_first_responders_old",
+   "card_event_fog_of_war",
+   "card_event_foiled_plans",
+   "card_event_for_freedom",
+   "card_event_form_battle_line",
+   "card_event_fortification",
+   "card_event_forward_observers",
+   "card_event_friendly_fire_fin",
+   "card_event_from_the_deep",
+   "card_event_front_and_homeland",
+   "card_event_front_formation",
+   "card_event_great_expanse_old",
+   "card_event_hammer_home_old",
+   "card_event_hms_belfast",
+   "card_event_hms_formidable",
+   "card_event_hms_illustrious",
+   "card_event_hms_spectre",
+   "card_event_honor_and_loyalty_old",
+   "card_event_honorable_death",
+   "card_event_imperial_research",
+   "card_event_imperial_strength",
+   "card_event_imperial_weapon_no_2",
+   "card_event_in_hour_of_need",
+   "card_event_industrial_might",
+   "card_event_interception",
+   "card_event_island_fighting",
+   "card_event_kamikaze",
+   "card_event_kangaroo_transport_old",
+   "card_event_kriegsmarine",
+   "card_event_land_of_the_free",
+   "card_event_last_ditch_force",
+   "card_event_last_rites",
+   "card_event_lend_lease",
+   "card_event_liberation",
+   "card_event_liberation_old",
+   "card_event_lightning_strike",
+   "card_event_line_of_engagement",
+   "card_event_long_lance",
+   "card_event_lotta_svard",
+   "card_event_manhattan_project",
+   "card_event_mare_nostrum_old",
+   "card_event_mi_5",
+   "card_event_minority_recruits",
+   "card_event_monastyr",
+   "card_event_monastyr_old",
+   "card_event_monsoon_rot",
+   "card_event_monty",
+   "card_event_mountain_offense",
+   "card_event_national_fire_service",
+   "card_event_naval_battle",
+   "card_event_naval_power",
+   "card_event_naval_supply_run",
+   "card_event_night_witches_old",
+   "card_event_no_surrender",
+   "card_event_old_hares",
+   "card_event_on_the_ascend",
+   "card_event_one_roof_old",
+   "card_event_out_of_the_sun",
+   "card_event_overpower",
+   "card_event_patriotic_war_old",
+   "card_event_penicillin",
+   "card_event_phoney_war",
+   "card_event_plan",
+   "card_event_pressurized_cabin",
+   "card_event_prinz_eugen",
+   "card_event_production",
+   "card_event_production_order",
+   "card_event_prolonged_siege",
+   "card_event_protected_convoy",
+   "card_event_punish",
+   "card_event_quinine",
+   "card_event_radar",
+   "card_event_radar_alert",
+   "card_event_raid",
+   "card_event_rain2_deluge",
+   "card_event_rain2_deluge2",
+   "card_event_rain2_deluge3",
+   "card_event_rain3_torrential_rain",
+   "card_event_rain3_torrential_rain2",
+   "card_event_rain3_torrential_rain3",
+   "card_event_rain4_monsoon_rain",
+   "card_event_rain4_monsoon_rain2",
+   "card_event_rain4_monsoon_rain3",
+   "card_event_reich_research",
+   "card_event_reich_research_old",
+   "card_event_reichsbank",
+   "card_event_reichsbank_old",
+   "card_event_repel_the_attack",
+   "card_event_reserves",
+   "card_event_resistance",
+   "card_event_road_to_berlin",
+   "card_event_root_out_the_enemy",
+   "card_event_royal_research",
+   "card_event_royal_research_old",
+   "card_event_saar_probe",
+   "card_event_sally",
+   "card_event_scouting_party",
+   "card_event_sea_hunters",
+   "card_event_sea_patrol",
+   "card_event_seaborne_invasion",
+   "card_event_second_front_old",
+   "card_event_seize_the_initiative",
+   "card_event_shadow_scheme",
+   "card_event_shelling",
+   "card_event_shifting_attack",
+   "card_event_shifting_doctrine_old",
+   "card_event_sincerely_yours",
+   "card_event_sisu",
+   "card_event_sky_barons",
+   "card_event_sloped_armor",
+   "card_event_southern_plan",
+   "card_event_soviet_military_research",
+   "card_event_spoils_of_war",
+   "card_event_stalin_organ",
+   "card_event_standard_ammo",
+   "card_event_storm2_thunderstorm",
+   "card_event_storm2_thunderstorm2",
+   "card_event_storm2_thunderstorm3",
+   "card_event_storm3_tropical_storm",
+   "card_event_storm3_tropical_storm2",
+   "card_event_storm3_tropical_storm3",
+   "card_event_storm4_cyclone",
+   "card_event_storm4_cyclone2",
+   "card_event_storm4_cyclone3",
+   "card_event_stranglehold",
+   "card_event_strategic_bombing",
+   "card_event_strategic_focus",
+   "card_event_stretch_the_line",
+   "card_event_sunny2_heatwave",
+   "card_event_sunny2_heatwave2",
+   "card_event_sunny2_heatwave3",
+   "card_event_sunny3_jungle_fever",
+   "card_event_sunny3_jungle_fever2",
+   "card_event_sunny3_jungle_fever3",
+   "card_event_sunny4_scorching_sun",
+   "card_event_sunny4_scorching_sun2",
+   "card_event_sunny4_scorching_sun3",
+   "card_event_supply_shipment",
+   "card_event_suppression_fire",
+   "card_event_surprise_attack",
+   "card_event_surveil",
+   "card_event_synthetic_oil",
+   "card_event_synthetic_rubber",
+   "card_event_take_initiative",
+   "card_event_tank_frieda_old",
+   "card_event_tank_wedge",
+   "card_event_test_resistance2_old",
+   "card_event_the_alliance",
+   "card_event_the_commonwealth",
+   "card_event_the_empire",
+   "card_event_the_hammer",
+   "card_event_the_land_girls",
+   "card_event_the_peoples_army",
+   "card_event_the_war_machine",
+   "card_event_tirpitz",
+   "card_event_to_the_last_man",
+   "card_event_type_xxi_boat",
+   "card_event_type_xxi_boat_old",
+   "card_event_ultra",
+   "card_event_ura",
+   "card_event_uranium_club",
+   "card_event_uranium_club_old",
+   "card_event_us_military_research",
+   "card_event_uss_missouri",
+   "card_event_uss_sullivans",
+   "card_event_v1_flying_bomb",
+   "card_event_victory_banners",
+   "card_event_victory_march",
+   "card_event_war_bonds",
+   "card_event_wave_after_wave",
+   "card_event_white_death",
+   "card_event_winter_offensive",
+   "card_event_wolfpack",
+   "card_event_wolfpack_old",
+   "card_event_workers_unite",
+   "card_event_yank_the_army_weekly_old",
+   "card_event_z_special_unit"
+  ],
+  "label": "打出指令",
+  "note": "t = 目标 id（0 无目标），k = 抉择序号",
+  "sig": "play(sim, c, t, k)"
+ },
+ "pointed": {
+  "cards": [
+   "card_unit_buffs",
+   "card_unit_buffs_old"
+  ],
+  "label": "被指向",
+  "note": "被任意一方的指令或部署效果指向时（米色团 +1+1），效果结算前触发",
+  "sig": "pointed(sim, u, src_side)"
+ },
+ "reduce": {
+  "cards": [
+   "card_unit_seahawk",
+   "card_unit_us_signal_corps"
+  ],
+  "label": "减伤",
+  "note": "u 一方的 t 受到伤害时减少的点数",
+  "sig": "reduce(sim, u, t, src_side, by_unit) -> int"
+ },
+ "shield_hq": {
+  "cards": [
+   "card_unit_royal_ulster_rifles"
+  ],
+  "label": "",
+  "note": "",
+  "sig": "shield_hq"
+ },
+ "slot_gained": {
+  "cards": [
+   "card_unit_47th_infantry_regiment_old",
+   "card_unit_tropic_lightning"
+  ],
+  "label": "",
+  "note": "",
+  "sig": "slot_gained"
+ },
+ "stat_bonus": {
+  "cards": [
+   "card_unit_aichi_d3a",
+   "card_unit_panzer_iii_e"
+  ],
+  "label": "动态加成",
+  "note": "随场面变化的加成（三号坦克 L 型）；每个动作后重算",
+  "sig": "stat_bonus(sim, u) -> (攻, 防)"
+ },
+ "survived": {
+  "cards": [
+   "card_unit_28th_infantry_regiment"
+  ],
+  "label": "对战存活",
+  "note": "u 和 t 战斗后还活着（第 28 步兵团 +1+1）",
+  "sig": "survived(sim, u, t)"
+ },
+ "targeted": {
+  "cards": [
+   "card_unit_75th_rifle_regiment",
+   "card_unit_raf_mustang",
+   "card_unit_whirlwind"
+  ],
+  "label": "被敌方效果指向",
+  "note": "",
+  "sig": "targeted(sim, u)"
+ }
+}

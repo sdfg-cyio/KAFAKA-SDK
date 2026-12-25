@@ -1,0 +1,568 @@
+{
+ "card_db": {
+  "members": {
+   "code": {
+    "doc": "",
+    "kind": "function",
+    "sig": "code(name)",
+    "src_file": "card_db.py",
+    "src_line": 139
+   },
+   "get": {
+    "doc": "",
+    "kind": "function",
+    "sig": "get(name)",
+    "src_file": "card_db.py",
+    "src_line": 143
+   }
+  }
+ },
+ "card_rules": {
+  "members": {
+   "bounce_value": {
+    "doc": "敌方单位回手 / 回牌库顶 / 移除后复制回牌库：对方要再花费用和一回合重新部署，但能再享受一次“部署：”效果，\n受过的伤和身上的增益也一起重置。按卡面数值（不是场上现在的数值）算，再加部署效果的分数。\n用户 2026-12-12：人机只按数值估，把部署效果很强的单位弹回去等于白送对方一次部署",
+    "kind": "function",
+    "sig": "bounce_value(u)",
+    "src_file": "card_rules.py",
+    "src_line": 143
+   },
+   "deploy_effect_v": {
+    "doc": "单位“部署：”效果的价值（0 = 没有部署效果）。回手/移除这个单位等于让对方再享受一次",
+    "kind": "function",
+    "sig": "deploy_effect_v(name)"
+   },
+   "friendly_reuse_value": {
+    "doc": "友方单位回手/回牌库再部署能赚多少：重新享受“部署：”效果 + 治好伤（数值回到卡面），\n扣掉重新部署的费用和一回合。没受伤、也没有部署效果的单位这个值是负的，不该弹",
+    "kind": "function",
+    "sig": "friendly_reuse_value(u)",
+    "src_file": "card_rules.py",
+    "src_line": 151
+   },
+   "front_max": {
+    "doc": "",
+    "kind": "function",
+    "sig": "front_max(st, default)",
+    "src_file": "card_rules.py",
+    "src_line": 218
+   },
+   "order_immune": {
+    "doc": "不能被敌方指令指向（豹式、虎式 E、M4A1、第 141 山地猎兵等）",
+    "kind": "function",
+    "sig": "order_immune(name)",
+    "src_file": "card_rules.py",
+    "src_line": 159
+   }
+  }
+ },
+ "cards_britain": {
+  "members": {
+   "has_pincer": {
+    "doc": "",
+    "kind": "function",
+    "sig": "has_pincer(sim, unit)",
+    "src_file": "cards_britain.py",
+    "src_line": 624
+   },
+   "meteor_attack_ok": {
+    "doc": "防坠毁 + 优先戳脸：流星打完必走（gone_after_attack），它这一击只有「攻击力」值钱、身板留不住。\n打得到敌方总部时（t=None），这一击就该砸脸，不拿去和单位换命\n（实测 868799：8 攻流星去和 4/5 战斗机同归于尽，没把 8 点砸到只剩 21 的总部上）；\n够不到总部（守护/烟幕挡着）时才退而打能一击打死的单位；撞伏击反杀或打不死的目标等于坠毁。",
+    "kind": "function",
+    "sig": "meteor_attack_ok(sim, u, t)",
+    "src_file": "cards_britain.py",
+    "src_line": 62
+   },
+   "meteor_deploy_ok": {
+    "doc": "防空放：买得起、本回合能动，且这一刻确实有一次值得的攻击——打得到敌方总部，\n或能安全一击打死某个（含守护）敌方单位；否则捏在手里，别放下去当脆皮 1/1 被美军反制狙掉。",
+    "kind": "function",
+    "sig": "meteor_deploy_ok(sim, c)",
+    "src_file": "cards_britain.py",
+    "src_line": 94
+   },
+   "meteor_value": {
+    "doc": "牌库里一张 atk/df 的流星值多少分：以后抽到它就是一次 atk 点的闪击打脸（攻击超过敌方总部血量的部分不算），\n还要等抽到（折扣 0.5）。卡组可用 METEOR_V 调整系数",
+    "kind": "function",
+    "sig": "meteor_value(sim, side, atk, df)",
+    "src_file": "cards_britain.py",
+    "src_line": 31
+   },
+   "neutral_v": {
+    "doc": "敌方单位 u 以后每回合少打 atk_cut 点总部的价值：按它大概还能活几回合（攻高的会被对面留着用）\n折算；本回合的威胁已在 planner.threat 里体现，这里只算之后的回合",
+    "kind": "function",
+    "sig": "neutral_v(sim, side, u, atk_cut, hq_only=False)",
+    "src_file": "cards_britain.py",
+    "src_line": 334
+   }
+  }
+ },
+ "cards_japan": {
+  "members": {
+   "kamikaze_lethal": {
+    "doc": "这一波是否打得穿对面总部（神风/爆发斩杀判断，带神风的卡组共用；纯判断，不含卡组阈值）：\n手里买得起的神风（每张 1 费、直击总部 1 点、无视守护）+ 场上能打到对面总部的攻击\n（对面有守护时场面那部分算不进去，只剩神风直击）。估得稍宽，宁可多算斩杀也别漏杀。",
+    "kind": "function",
+    "sig": "kamikaze_lethal(sim, side)",
+    "src_file": "cards_japan.py",
+    "src_line": 551
+   }
+  }
+ },
+ "collections": {
+  "stdlib": true
+ },
+ "effects": {
+  "members": {
+   "P": {
+    "kind": "const",
+    "value": "'card_event_'"
+   },
+   "U": {
+    "kind": "const",
+    "value": "'card_unit_'"
+   },
+   "adjacent_group": {
+    "doc": "",
+    "kind": "function",
+    "sig": "adjacent_group(sim, target)",
+    "src_file": "effects.py",
+    "src_line": 94
+   },
+   "all_units": {
+    "doc": "",
+    "kind": "function",
+    "sig": "all_units(sim)",
+    "src_file": "effects.py",
+    "src_line": 126
+   },
+   "buff": {
+    "doc": "u +a+d。传了 sim 时攻击力提升会触发 u 的“攻击力被提升”（src = 造成提升的卡，是 u 自己则不触发）",
+    "kind": "function",
+    "sig": "buff(u, a, d, sim=None, src=None)",
+    "src_file": "effects.py",
+    "src_line": 130
+   },
+   "card": {
+    "doc": "注册（或补充）一张牌的钩子",
+    "kind": "function",
+    "sig": "card(name, **hooks)",
+    "src_file": "effects.py",
+    "src_line": 63
+   },
+   "convert": {
+    "doc": "转换（用户确认 2026-10-22）：x 原地变成 name——位置、格子不变，数值按卡面（受的伤恢复），\n不触发部署和亡计；当回合不能行动，除非新单位有闪击。返回新单位。\n“友方转换”由调用方按“一次效果算一次”调 converted()",
+    "kind": "function",
+    "sig": "convert(sim, x, name, src_side)",
+    "src_file": "effects.py",
+    "src_line": 623
+   },
+   "converted": {
+    "doc": "side 一方完成了一次转换效果（不管转了几张，算一次）：诺夫哥罗德等“友方转换时”",
+    "kind": "function",
+    "sig": "converted(sim, side, n=1)",
+    "src_file": "effects.py",
+    "src_line": 642
+   },
+   "cost": {
+    "doc": "这张手牌现在打出要花多少（B-24D：控制行动费 >= 3 的单位时 -3；转变攻击：本回合 0 费）。\n卡面费用按卡牌数据算，免得快照里客户端已经减过一次又减一次。\n费用光环（RAF 野马：友方非英国牌 +2）在最后叠加：场上没有光环单位时循环为空、数值不变",
+    "kind": "function",
+    "sig": "cost(sim, c)",
+    "src_file": "effects.py",
+    "src_line": 264
+   },
+   "damage_reduction": {
+    "doc": "t 这次受伤要减掉的点数：t 一方场上的减伤光环 + 单位自身重甲（只减单位造成的伤害；效果战斗无视重甲）",
+    "kind": "function",
+    "sig": "damage_reduction(sim, t, src_side, by_unit, pierce=False)",
+    "src_file": "effects.py",
+    "src_line": 550
+   },
+   "enemy_targets": {
+    "doc": "可被效果指向的敌方单位：隐蔽单位无法被指向；烟幕只挡单位攻击，指令与部署效果均可指向（smoke_ok=True）。\nby_order = 指令的目标：排除“不能被敌方指令指向”的单位",
+    "kind": "function",
+    "sig": "enemy_targets(sim, side, lines, smoke_ok=True, by_order=False)",
+    "src_file": "effects.py",
+    "src_line": 242
+   },
+   "forecast": {
+    "doc": "预报：选一种天气，再从该天气池里选 2/4/6 费中的一张（卡组的 forecast_choice 决定）。\n用户确认：选中的天气牌在下回合开始抽完牌后才进手牌，所以本回合不加手牌，只按“下回合拿到它”的价值记账。\n选择记在 sim.forecasts，驱动按它补发两条 XActionCardToDrawSelected",
+    "kind": "function",
+    "sig": "forecast(sim, side)",
+    "src_file": "effects.py",
+    "src_line": 687
+   },
+   "gain": {
+    "doc": "附加收益记账：我方 +v，敌方 -v（用于模拟不了的跨回合收益）",
+    "kind": "function",
+    "sig": "gain(sim, side, v)",
+    "src_file": "effects.py",
+    "src_line": 121
+   },
+   "hook": {
+    "doc": "",
+    "kind": "function",
+    "sig": "hook(name, h)",
+    "src_file": "effects.py",
+    "src_line": 79
+   },
+   "is_weather": {
+    "doc": "天气牌（含客户端带 2/3 后缀的变体）：每回合只能打一张（用户确认）",
+    "kind": "function",
+    "sig": "is_weather(name)",
+    "src_file": "effects.py",
+    "src_line": 701
+   },
+   "on": {
+    "doc": "装饰器写法：@on('play', P + 'xxx')",
+    "kind": "function",
+    "sig": "on(hook, *names)",
+    "src_file": "effects.py",
+    "src_line": 70
+   },
+   "on_intel": {
+    "doc": "side 使用了情报牌 c（含延长战线触发的情报）：看对方的牌，触发场上“友方使用情报牌时”。\nlevel = 情报等级（看几张牌）；不管等级多少，“使用情报牌”只触发一次",
+    "kind": "function",
+    "sig": "on_intel(sim, side, c, level=None)",
+    "src_file": "effects.py",
+    "src_line": 675
+   },
+   "once": {
+    "doc": "每回合一次的效果：第一次返回 True 并记下（跨步骤由 TurnLog.once 带过来）",
+    "kind": "function",
+    "sig": "once(sim, key)",
+    "src_file": "effects.py",
+    "src_line": 225
+   },
+   "rand_damage": {
+    "doc": "对 side 的敌方所有目标（含指挥部）随机分配 times 次 1 点伤害",
+    "kind": "function",
+    "sig": "rand_damage(sim, side, times)",
+    "src_file": "effects.py",
+    "src_line": 153
+   },
+   "rand_discard": {
+    "doc": "side 随机弃一张手牌（规划时按抽样结算，多个抽样取平均）",
+    "kind": "function",
+    "sig": "rand_discard(sim, side)",
+    "src_file": "effects.py",
+    "src_line": 722
+   },
+   "rand_kill": {
+    "doc": "随机消灭 side 的一个敌方单位",
+    "kind": "function",
+    "sig": "rand_kill(sim, side)",
+    "src_file": "effects.py",
+    "src_line": 145
+   },
+   "refresh_stats": {
+    "doc": "每个动作后：动态加成单位（自身 stat_bonus、友方光环 aura）按新场面调整数值（只加减变化量）",
+    "kind": "function",
+    "sig": "refresh_stats(sim)",
+    "src_file": "effects.py",
+    "src_line": 529
+   },
+   "research": {
+    "doc": "研发类抉择：0 -> 手牌加 a；1 -> 手牌加 n_b 张 b",
+    "kind": "function",
+    "sig": "research(a, b, n_b=1)",
+    "src_file": "effects.py",
+    "src_line": 233
+   },
+   "spawn": {
+    "doc": "把单位放到战线上（满了就不放）；返回新单位或 None",
+    "kind": "function",
+    "sig": "spawn(sim, side, name, line='support', blitz=False)",
+    "src_file": "effects.py",
+    "src_line": 191
+   },
+   "suppress": {
+    "doc": "抑制（Kards规则.txt）：抹除词条特效和状态变化——数值回到卡面（受的伤保留），词条去掉，单位特效不再触发。\n不是压制（压制 = pinned，下回合不能移动/攻击）",
+    "kind": "function",
+    "sig": "suppress(sim, x, src_side)",
+    "src_file": "effects.py",
+    "src_line": 102
+   },
+   "temp_atk": {
+    "doc": "本回合内有效的攻击加成（老兔子、闪电战）：记在 sim.temp，估值时扣掉，免得当成永久加成",
+    "kind": "function",
+    "sig": "temp_atk(sim, u, n, src=None)",
+    "src_file": "effects.py",
+    "src_line": 208
+   },
+   "temp_op": {
+    "doc": "本回合内的行动费变化（闪电战 -1）：记在 sim.temp_op，卡组估值时区分永久减费",
+    "kind": "function",
+    "sig": "temp_op(sim, u, n)",
+    "src_file": "effects.py",
+    "src_line": 217
+   },
+   "unit_or_hq": {
+    "doc": "目标 id -> side 的敌方指挥部或场上单位",
+    "kind": "function",
+    "sig": "unit_or_hq(sim, side, t)",
+    "src_file": "effects.py",
+    "src_line": 162
+   }
+  }
+ },
+ "functools": {
+  "stdlib": true
+ },
+ "heapq": {
+  "stdlib": true
+ },
+ "itertools": {
+  "stdlib": true
+ },
+ "live_ai": {
+  "members": {
+   "attack_targets": {
+    "doc": "攻击者 a 的合法目标：[(目标卡 或 None=敌方指挥部)]",
+    "kind": "function",
+    "sig": "attack_targets(st, me, a)",
+    "src_file": "live_ai.py",
+    "src_line": 68
+   },
+   "combat": {
+    "doc": "确定性战斗结算：返回 (目标受到伤害, 攻击方受到伤害, 攻击方是否被伏击先手消灭)",
+    "kind": "function",
+    "sig": "combat(a, t)",
+    "src_file": "live_ai.py",
+    "src_line": 100
+   },
+   "guarded": {
+    "doc": "返回该战线上被守护的目标集合（卡对象 id()；'HQ' 表示指挥部）\n规则：守护单位只守护左右相邻的格子；指挥部在支援线上占一格，只有守护单位紧挨着它时才被守护；\n守护单位自身不被守护。按格子号排序判断相邻；格子号缺失或重复（读数不可靠）时保守处理：\n整条线的非守护单位和指挥部都算被守护（最坏少打一次，不会违规）。",
+    "kind": "function",
+    "sig": "guarded(line, hq=None)",
+    "src_file": "live_ai.py",
+    "src_line": 36
+   }
+  }
+ },
+ "math": {
+  "stdlib": true
+ },
+ "planner": {
+  "members": {
+   "enemy_engine_v": {
+    "doc": "敌方单位的额外清除价值（不含攻防）：持续效果 + 奋战/无视守护等难挡的输出",
+    "kind": "function",
+    "sig": "enemy_engine_v(u)",
+    "src_file": "planner.py",
+    "src_line": 40
+   },
+   "hq_value": {
+    "doc": "指挥部血量价值：越接近 0 每点越值钱",
+    "kind": "function",
+    "sig": "hq_value(h)",
+    "src_file": "planner.py",
+    "src_line": 73
+   },
+   "threat": {
+    "doc": "估计敌方下回合最多能对我方指挥部造成的伤害",
+    "kind": "function",
+    "sig": "threat(sim)",
+    "src_file": "planner.py",
+    "src_line": 83
+   }
+  }
+ },
+ "random": {
+  "stdlib": true
+ },
+ "research_v": {
+  "members": {
+   "balloon_v": {
+    "doc": "气球炸弹（0 费压制全部敌方单位）：已经拿在手里时只保留很低的留牌分，让 AI 遇险拿出来后当回合立刻打掉",
+    "kind": "function",
+    "sig": "balloon_v(sim, side, ctx)",
+    "src_file": "research_v.py",
+    "src_line": 55
+   },
+   "big_hitter": {
+    "doc": "我方有没有“马上就能对敌方总部造成大伤害”的单位（氧气鱼雷这类 0 费解场牌留着就是为了给它清路）：\n本回合还能攻击、攻击 >= need（默认 min(6, 敌方总部血量)）",
+    "kind": "function",
+    "sig": "big_hitter(sim, side, need=None)",
+    "src_file": "research_v.py",
+    "src_line": 15
+   },
+   "chain_hold": {
+    "doc": "研发牌 c 留在手里的价值。hold = 卡组的 hold(sim, card, ctx)（用来估终点产物）；\nallow_option = 卡组的选项限制（只在允许的选项里取最优）",
+    "kind": "function",
+    "sig": "chain_hold(sim, c, ctx, hold, allow_option=None, _depth=0)",
+    "src_file": "research_v.py",
+    "src_line": 87
+   },
+   "imperial_no2_v": {
+    "doc": "皇国二号兵器（12 费，牌库顶塞 4 张 0 费橘花）：后期高费不缺牌、场面没被压死且牌库足够时极具压制力。\n留手价值必须低于打出价值（cards_japan 里打出按 gain 12.0 算）：原来留手 16 > 打出 12，AI 永远不打，\n直到“快死”那档（3.0）才打，而那时橘花放牌库顶已经来不及（2026-12-10 实机：信浓剩 12 点也不出）。\n危急时不再额外压低留手价值（压低只会让打出更划算）：橘花进牌库顶、来不及救急，\n危急回合让下防守单位的评分去和它竞争。",
+    "kind": "function",
+    "sig": "imperial_no2_v(sim, side, ctx)",
+    "src_file": "research_v.py",
+    "src_line": 70
+   },
+   "manhattan_v": {
+    "doc": "曼哈顿计划（6 费：所有敌方单位和指挥部受 6 点伤害）一张的留牌价值：\n按能打死的敌方单位数加权（每个 +1.5，最多算 5 个），对面总部 <= 6 一张斩杀、<= 12 两张斩杀再加",
+    "kind": "function",
+    "sig": "manhattan_v(sim, side, ctx)",
+    "src_file": "research_v.py",
+    "src_line": 32
+   },
+   "penicillin_v": {
+    "doc": "青霉素（0 费：我方单位和指挥部 +6 防、抽 4）的留牌价值：只在缺牌（<=2 张）或总部很危险时值钱，\n手牌充足时不因抽牌本身抢过曼哈顿；牌库快空时按缺口扣",
+    "kind": "function",
+    "sig": "penicillin_v(sim, side, ctx)",
+    "src_file": "research_v.py",
+    "src_line": 44
+   },
+   "torpedo_danger": {
+    "doc": "日本研发第二层开氧气鱼雷的紧急门槛：真正有危及总部的致命压力（下回合能打穿大半血或大威胁）才放弃研发拿鱼雷",
+    "kind": "function",
+    "sig": "torpedo_danger(sim, side, ctx)",
+    "src_file": "research_v.py",
+    "src_line": 64
+   }
+  }
+ },
+ "sim": {
+  "members": {
+   "FRONT_MAX": {
+    "kind": "const",
+    "value": "5"
+   },
+   "SC": {
+    "doc": "模拟用卡牌：字段与 live.Card 相同；real 指向真实卡（模拟里新生成的为 None）",
+    "kind": "class"
+   },
+   "SUPPORT_MAX": {
+    "kind": "const",
+    "value": "4"
+   },
+   "UNKNOWN": {
+    "kind": "const",
+    "value": "'?'"
+   },
+   "card_db": {
+    "kind": "module"
+   },
+   "other": {
+    "doc": "",
+    "kind": "function",
+    "sig": "other(s)",
+    "src_file": "live_ai.py",
+    "src_line": 17
+   }
+  }
+ },
+ "sim_rules": {
+  "members": {
+   "AIR": {
+    "kind": "const",
+    "value": "('fighter', 'bomber')"
+   },
+   "DRAW_V": {
+    "kind": "const",
+    "value": "2.0"
+   },
+   "FRONT_MAX": {
+    "kind": "const",
+    "value": "5"
+   },
+   "HAND_MAX": {
+    "kind": "const",
+    "value": "9"
+   },
+   "SUPPORT_MAX": {
+    "kind": "const",
+    "value": "4"
+   },
+   "UNIT_TYPES": {
+    "kind": "const",
+    "value": "('infantry', 'tank', 'antitank', 'tankdestroyer', 'antiair', 'artillery', 'bomber', 'fighter')"
+   },
+   "UNKNOWN": {
+    "kind": "const",
+    "value": "'?'"
+   },
+   "add_deck": {
+    "doc": "往 side 的牌库塞 n 张牌（最后的仪式、解放的抵抗……）：牌库张数已知时跟着加，驱动跨回合累计",
+    "kind": "function",
+    "sig": "add_deck(sim, side, n)",
+    "src_file": "sim_rules.py",
+    "src_line": 160
+   },
+   "add_hand": {
+    "doc": "手牌加一张牌（满了就丢弃）；cid = 回手的原卡 id（不给则是新生成的牌）",
+    "kind": "function",
+    "sig": "add_hand(sim, side, name, cid=None)",
+    "src_file": "sim_rules.py",
+    "src_line": 178
+   },
+   "damage": {
+    "doc": "对 t（单位或指挥部）造成 n 点伤害；减伤（海鹰、通信连、重甲）和总部保底（潘兴）走卡牌钩子。\npierce=True：卡牌效果触发的战斗，无视重甲（用户确认）",
+    "kind": "function",
+    "sig": "damage(sim, t, n, src_side, by_unit=False, pierce=False)",
+    "src_file": "sim_rules.py",
+    "src_line": 49
+   },
+   "destroy": {
+    "doc": "消灭（removed=True 为“移除”：不算消灭，不触发亡计）",
+    "kind": "function",
+    "sig": "destroy(sim, u, removed=False)",
+    "src_file": "sim_rules.py",
+    "src_line": 75
+   },
+   "draw": {
+    "doc": "抽 n 张未知牌；超过手牌上限的丢弃。每抽 1 张都触发抽牌联动（甜心、KV-1 1941、近卫 4 团等）。\n牌库张数已知（sim.deck_n，驱动估算）且抽空时改为受疲惫伤害。\n卡组可给对方抽牌估值：ENEMY_DRAW_V（对方抽到一张）、ENEMY_BURN_V（对方爆掉一张）；缺省都是 0（旧行为）",
+    "kind": "function",
+    "sig": "draw(sim, side, n=1)",
+    "src_file": "sim_rules.py",
+    "src_line": 129
+   },
+   "fight": {
+    "doc": "单位战斗：规则同 live_ai.combat，伤害走 damage()（含海鹰减伤、重甲）。\neffect=True：卡牌效果触发的\"与目标战斗\"（Hs129 部署、倾斜装甲），双方都无视重甲",
+    "kind": "function",
+    "sig": "fight(sim, a, t, effect=False)",
+    "src_file": "sim_rules.py",
+    "src_line": 419
+   },
+   "gain_slot": {
+    "doc": "",
+    "kind": "function",
+    "sig": "gain_slot(sim, side, n=1)",
+    "src_file": "sim_rules.py",
+    "src_line": 193
+   },
+   "hand_room": {
+    "doc": "side 手牌还能放几张。实测：埋下没触发的反制卡仍占手牌位置（快照里滤掉了，记在 sim.hand_extra）",
+    "kind": "function",
+    "sig": "hand_room(sim, side)",
+    "src_file": "sim_rules.py",
+    "src_line": 113
+   },
+   "legal": {
+    "doc": "me 方当前可做的全部动作：\n('deploy', 卡, 目标id, 0) / ('play', 卡, 目标id, 抉择序号) / ('move', 单位) / ('attack', 单位, 目标或None)",
+    "kind": "function",
+    "sig": "legal(sim)",
+    "src_file": "sim_rules.py",
+    "src_line": 204
+   },
+   "place": {
+    "doc": "把单位放到 side 的 line（'support' / 'front'），格子号取该线最大号 + 1",
+    "kind": "function",
+    "sig": "place(sim, side, u, line)",
+    "src_file": "sim_rules.py",
+    "src_line": 39
+   },
+   "retreat": {
+    "doc": "前线单位撤退到支援线；支援线满则回到拥有者手牌（实测 765012：拖延战术把 3 个单位退回玩家手牌，\n原来按“移除”算，模拟以为对面单位没了；手牌也满则丢弃）。回手 = 状态全部刷新（防火墙/两难困境白贴），\n对方还能重新打出来：给拥有者记一半单位价值（同 cards_germany._bounce_value）",
+    "kind": "function",
+    "sig": "retreat(sim, u)",
+    "src_file": "sim_rules.py",
+    "src_line": 87
+   },
+   "to_hand": {
+    "doc": "场上单位回到拥有者手牌（同一张牌，数值按卡面重置；手牌满则丢弃）。不算消灭，不触发亡计",
+    "kind": "function",
+    "sig": "to_hand(sim, u)",
+    "src_file": "sim_rules.py",
+    "src_line": 167
+   }
+  }
+ }
+}

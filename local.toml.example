@@ -1,0 +1,4 @@
+# 复制一份改名为 local.toml，填上自己机器的值。这个文件不要发给别人。
+kafaka_home = "D:/games/KAFAKA-2.5"     # KAFAKA 安装目录：里面有 KAFAKA、work、proxy 这几个文件夹
+# aes_key = ""                        # 只有维护者重新导出底板（tools/export_bases.py）时才要
+# repak = "D:/tools/repak/repak.exe"    # 一般不用填，默认用 tools/repak/ 里自带的

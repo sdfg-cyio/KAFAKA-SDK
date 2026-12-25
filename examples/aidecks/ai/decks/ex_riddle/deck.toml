@@ -1,0 +1,40 @@
+# 由内置卡组 germany_riddle 迁移（决策和内置版逐步一致，见 tmp_dbg/t_migrate.py）
+ai_api = 1
+title = "德芬谜语"
+main = "Germany"
+ally = "finland"
+hq = "card_location_reykjavik_neutral"
+commander = "伊蕾娜"
+avatar = "avatar_blitzmadel"
+archetype = "midrange"
+
+[cards]
+card_event_bismarck = 1
+card_event_bridge_too_far = 1
+card_event_careless_talk = 2
+card_event_cold_trap = 2
+card_event_enigma = 2
+card_event_foiled_plans = 3
+card_event_friendly_fire_fin = 4
+card_event_from_the_deep = 1
+card_event_kriegsmarine = 1
+card_event_lightning_strike = 2
+card_event_prinz_eugen = 2
+card_event_sea_hunters = 2
+card_event_sisu = 3
+card_event_tirpitz = 1
+card_event_white_death = 1
+card_unit_15_aufklarungs = 4
+card_unit_87_grenadier = 2
+card_unit_railway_gun_leopold = 1
+card_unit_sturm_brigade_rhodos = 4
+
+[emotes]
+open = "emote_hello_stranger"
+low_hp = "emote_lady_luck"
+kill_hq = "emote_nice_attempt"
+wipe = "emote_can_run_not_hide"
+key = "emote_plan"
+key_card = "card_unit_sturm_brigade_rhodos"
+armed = "emote_is_that_all_youve_got"
+armed_alts = ["emote_nice_attempt", "emote_can_run_not_hide"]

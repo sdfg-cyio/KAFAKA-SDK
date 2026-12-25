@@ -1,0 +1,819 @@
+{
+  "ChangeKreditCost": {
+    "summary": "改变一张牌（手牌居多）的指挥点花费。按 changeType 决定是永久加减、直接设定，还是挂在发起者名下的可撤销加成。",
+    "params": {
+      "card": "要改花费的牌对象（手牌或场上牌）；无效对象会打日志并返回 false。",
+      "instigatorID": "发起者的 cardID，必须大于 0，否则整个调用无效（填 self.cardID）。type 0/4 的加成按它记账，后续用同一个 ID 才能撤销。",
+      "amount": "数值。负数=减费，正数=加费。type 1/0/4 为增量，type 2 为目标值（设为 amount）。",
+      "changeType": "byte。1=永久增减（累加到牌自身花费，结果夹在 0..99）；2=设为 amount（夹 0..99，已等于则不变）；0=挂在 instigator 名下的加成（写入 kreditBuff，不夹范围，随发起者的条件存在，多用于「具有 -1 花费」这类持续效果）；4=撤销该 instigator 之前通过 type 0 加的数值（amount 常填 0，实际移除量由记账决定）。3 及其他值未见使用。",
+      "skipCovertCheck": "bool。几乎全为 false。true 时跳过「牌是否可被加成（CanCardBeBuffed）」检查，用于强制改。",
+      "qqq": "输出 bool，实际恒为 false，没有信息，不用读。"
+    },
+    "returns": "qqq 恒为 false（无用）。",
+    "notes": [
+      "type 1 是永久的，会一直跟着这张牌（不会回合末自动恢复）；本回合限定的减费要靠自己在回合结束时再减回去，或用 type 0 加成并在回合末用 type 4 撤销。",
+      "type 0 + type 4 是官方「具有 -1 花费」光环的标准写法：条件满足时 0 加，条件失效（OnCardReset 等重算钩子里）用 4 撤销。",
+      "type 2 用于「花费变为 0」「交换攻击与花费」。",
+      "amount=0 的 type 0/1 调用不会改任何东西（等价空操作）。",
+      "改成功后会广播 OnOtherCardKreditCostChanged 给订阅卡，改的牌自己若是发起者则触发自己的 OnAfterKreditCostChanged（被压制的单位不触发）。",
+      "花费被夹在 0..99。"
+    ],
+    "use_for": [
+      "使手牌获得 -1 花费（永久）",
+      "此牌花费变为 0",
+      "若是最右侧手牌，具有 -1 花费（光环式）",
+      "抽到时减费"
+    ],
+    "examples": [
+      "hmas_warramunga：使选中手牌获得 -1 花费：ChangeKreditCost(目标牌, self.cardID, -1, byte(1), false, qqq)",
+      "gordon_highlanders：使手中指令花费为 0：type 2 amount 0",
+      "guerilla_warfare_school：若是最右侧手牌，具有 -1 花费：满足时 byte(0)，失效时 byte(4)"
+    ],
+    "confidence": "medium",
+    "evidence": "读了 BP_CardFunctions 的实现（type 1 写基础花费并夹 0..99，type 0 写 kreditBuff，type 2 设值，最先调用 ChangeBuffsFromCards 记账）；AddAttackUntilEndOfTurn 内部用 ChangeAttack type 0 + 回合末移除印证了 0=可撤销加成；type 0 与 4 的精确分工靠卡面和记账函数推断，未逐字节验证。"
+  },
+  "ChangeOperationCost": {
+    "summary": "改变单位的行动花费（移动/攻击所需指挥点）。changeType 含义与 ChangeKreditCost、ChangeAttack 一致。",
+    "params": {
+      "card": "目标单位对象；无效或未揭示的潜伏（covert）牌会打日志并忽略。",
+      "instigatorID": "发起者 cardID，必须大于 0。type 0/4 以它记账。",
+      "amount": "数值，负数=减行动花费。type 2 为设为目标值。",
+      "changeType": "byte。1=永久增减；2=设为 amount；0=挂在 instigator 名下的加成（可由同一发起者用 4 撤销，用于「具有 -1 行动花费」光环）；4=撤销该 instigator 之前 type 0 的加成。",
+      "isBuff": "bool。true 表示作为增益来源显示/记账（卡面出现绿色「获得」），false 视为一般数值修改（如交换、设定）。大致 true 107 次 / false 99 次。对数值计算影响未确认。",
+      "skipAction": "bool，全部 false。true 时似乎跳过触发后续事件/动作，未见使用。",
+      "skipAddToBattlelog": "bool，几乎都 false，true 则不写战斗日志。"
+    },
+    "returns": "",
+    "notes": [
+      "type 1 永久，不会回合结束恢复。",
+      "常与 ChangeAttack/ChangeDefense 成对出现（先改攻防再改行动花费，例如 +X/+Y 并 -1 行动花费）。",
+      "改成功会触发订阅了对应事件的卡；被压制单位不触发自身的 after 事件。"
+    ],
+    "use_for": [
+      "使 1 个友方单位获得 -1 行动花费",
+      "使所有友方 T-34 具有 -1 行动花费（光环）",
+      "将攻击力和行动花费交换（type 2）"
+    ],
+    "examples": [
+      "62_infantry_regiment：部署：使 1 个友方单位获得 -1 行动花费：ChangeOperationCost(目标, self.cardID, -1, byte(1), false, false, false)",
+      "raaf_walrus：持续型加成/撤销：byte(0) 加、byte(4) 撤，isBuff=true",
+      "dilemma：交换攻击与行动花费：type 2"
+    ],
+    "confidence": "medium",
+    "evidence": "官方卡面与 ChangeKreditCost 的实现对照；本函数实现只读了开头，isBuff 的精确效果未确认。"
+  },
+  "GiveKreditsBySide": {
+    "summary": "给某一方增加（或扣除）当前可用指挥点，结果夹在 0..最大可能值。",
+    "params": {
+      "side": "目标阵营，填 self.side 给自己，填 GetOppositeSide 的结果可作用于敌方；也可写 byte 1/2。",
+      "kredits": "变化量，负数=扣除。变化后的指挥点夹在 0..getMaxPossibleKredits（最大上限，不是当前槽数）。",
+      "instigatorID": "发起者 cardID，用于动画/日志。",
+      "qqq": "输出 bool，恒为 false，无用。"
+    },
+    "returns": "qqq 恒为 false（无用）。",
+    "notes": [
+      "它只改「当前指挥点」，不改指挥点槽（槽用 GainKreditSlot/LoseKreditSlot）。",
+      "实现等同 ChangeKreditsBySide；下限 0，因此「失去 N 个指挥点」填负数最多扣到 0。",
+      "增加后可超过当前槽数（上限是全局最大值），所以「获得 N 个指挥点」可以超额。"
+    ],
+    "use_for": [
+      "获得 1 个指挥点",
+      "下个友方回合开始时失去 1 个指挥点（配合 OnStartOfTurn）",
+      "敌方失去剩余指挥点（先 GetKreditsBySide 再填负值）"
+    ],
+    "examples": [
+      "production：获得 1 个指挥点：GiveKreditsBySide(self.side, 1, self.cardID, qqq)",
+      "99th_kholm：下个友方回合开始时失去 1 个指挥点：side 为 self.side，kredits 为 -1",
+      "stranglehold：敌方部署单位时失去剩余指挥点：先 GetKreditsBySide(敌方) 再 GiveKreditsBySide(敌方, -剩余)"
+    ],
+    "confidence": "high",
+    "evidence": "实现一行转调 ChangeKreditsBySide，该函数读了：Clamp(旧值+变化, 0, 最大可能)；多卡面印证。"
+  },
+  "GainKreditSlot": {
+    "summary": "为某一方额外增加 1 个指挥点槽（永久，直到被扣）。要加几个就调用几次。",
+    "params": {
+      "cardGivingKreditSlot": "发出效果的牌，通常填 self（用于日志/动画）。",
+      "side": "获得槽的阵营。填 self.side 为己方；byte 1/2 也出现。"
+    },
+    "returns": "",
+    "notes": [
+      "每调用一次 +1 槽（内部固定 ChangeKreditSlotsBySide(side,1)），「额外获得 2 个指挥点槽」需调用两次。",
+      "槽数被夹在 0..最大可能槽数（上限由 getMaxPossibleKredits 决定）。",
+      "增加槽之后若还没到上限，会遍历场上所有未被压制的牌触发「指挥点槽增加」类钩子。",
+      "不会自动补充当前指挥点；需要同时给点时再调 GiveKreditsBySide。"
+    ],
+    "use_for": [
+      "额外获得 1 个指挥点槽",
+      "每回合开始额外获得指挥点槽（地点/OnStartOfTurn）",
+      "开局给槽（OnStartOfGame）"
+    ],
+    "examples": [
+      "the_war_machine：额外获得 1 个指挥点槽：GainKreditSlot(self, self.side)",
+      "in_hour_of_need：额外获得 2 个指挥点槽：连续调用两次（并配合 GiveKreditsBySide）"
+    ],
+    "confidence": "high",
+    "evidence": "读了实现：ChangeKreditSlotsBySide(side, +1, 发出者ID)，后接遍历事件触发。"
+  },
+  "GetKreditsBySide": {
+    "summary": "读取某一方当前剩余的指挥点。",
+    "params": {
+      "side": "要查询的阵营，填 self.side 或 GetOppositeSide 的结果。",
+      "kredits": "输出 Int：该方当前剩余指挥点（不是槽数）。"
+    },
+    "returns": "kredits：该阵营当前指挥点数。",
+    "notes": [
+      "「花费剩余指挥点」的做法：先 GetKreditsBySide，再 GiveKreditsBySide(side, -该值)。",
+      "在 OnPlayedFromHand 里读取时，打出此牌的花费已经扣掉，读到的是扣后剩余。"
+    ],
+    "use_for": [
+      "花费剩余指挥点，获得等量加成",
+      "敌方失去剩余指挥点",
+      "造成等于剩余指挥点的伤害"
+    ],
+    "examples": [
+      "12th_infantry_regiment：部署：花费剩余指挥点，获得等同于花费点数的攻击力和防御力：GetKreditsBySide(self.side, k)",
+      "stranglehold：敌方部署单位时，失去剩余指挥点：GetKreditsBySide(敌方, k)"
+    ],
+    "confidence": "high",
+    "evidence": "原语.md 例卡与名字一致；实现为读 GameState 当前 kredit 值。"
+  },
+  "LoseKreditSlot": {
+    "summary": "使某一方失去 1 个指挥点槽（永久），并记入「本局失去的槽数」。",
+    "params": {
+      "side": "失去槽的阵营，己方填 self.side，敌方填对方 side。"
+    },
+    "returns": "",
+    "notes": [
+      "每次固定 -1 槽；多个要重复调用。槽数下限 0。",
+      "会累计到 GetTotalKreditsLostThisBattle 使用的计数里（updateKreditSlotsLostBySide -1）。",
+      "失去槽后遍历场上未压制的牌触发对应钩子。",
+      "不改当前指挥点，但当前指挥点上限随槽数下降时可能被夹。"
+    ],
+    "use_for": [
+      "失去 1 个指挥点槽（强力指令的代价）",
+      "敌方失去 1 个指挥点槽"
+    ],
+    "examples": [
+      "air_land_sea：开发 1 张牌，失去 1 个指挥点槽：LoseKreditSlot(self.side)",
+      "40th_cavalry_regiment：部署：失去 1 个指挥点槽",
+      "southern_plan：额外获得 1 个槽，敌方失去 1 个槽：对敌方 side 调用"
+    ],
+    "confidence": "high",
+    "evidence": "读了实现：ChangeKreditSlotsBySide(side,-1,0) + updateKreditSlotsLostBySide。"
+  },
+  "GetMaxKreditsBySide": {
+    "summary": "读取某一方当前的指挥点槽数（最大指挥点）。",
+    "params": {
+      "side": "要查询的阵营。",
+      "maxkredits": "输出 Int：该方当前指挥点槽数。"
+    },
+    "returns": "maxkredits：当前槽数（不是全局上限）。",
+    "notes": [
+      "名字里的 Max 指「槽数」，卡面上叫「指挥点槽数」。",
+      "杉兵团这类「若指挥点槽数不大于 4」的条件用它做比较。"
+    ],
+    "use_for": [
+      "若指挥点槽数不小于 13，升为老兵",
+      "按槽数决定效果强度"
+    ],
+    "examples": [
+      "cedar_division：若指挥点槽数不大于 4，升为老兵：OnPlayedFromHand 与 OnEnterPlay 里读取比较"
+    ],
+    "confidence": "medium",
+    "evidence": "卡面（槽数条件）与名字一致；未读实现，但与 getKreditSlotBySide 同义的可能性高。"
+  },
+  "GetTotalKreditsLostThisBattle": {
+    "summary": "读取本局对战里某一方累计失去的指挥点槽数。",
+    "params": {
+      "side": "要查询的阵营。",
+      "kreditsLost": "输出 Int：累计失去的槽数（来自 LoseKreditSlot 的累计）。"
+    },
+    "returns": "kreditsLost：本局累计失去的指挥点槽数。",
+    "notes": [
+      "累计的是「槽」，不是消耗的指挥点；每次 LoseKreditSlot 才会 +1。",
+      "亡计卡常在 OnCardReset 里预先读取并写进 JSON 字段，再在 OnDestroyed 里读用。"
+    ],
+    "use_for": [
+      "对敌方总部造成等同于本局友方失去的指挥点槽数的伤害"
+    ],
+    "examples": [
+      "144th_infantry_regiment：亡计：对敌方总部造成等同于本局友方失去的指挥点槽数的伤害：GetTotalKreditsLostThisBattle(self.side, n)"
+    ],
+    "confidence": "high",
+    "evidence": "实现：getKreditSlotsLostBySide；卡面互证。"
+  },
+  "AddKreditsTax": {
+    "summary": "给一张牌加「被敌方指向/攻击时额外花费」的指挥点税，数值累加到该牌的 KreditsTax_AsEnemyTarget。",
+    "params": {
+      "card": "被加税的牌（通常是友方单位）。",
+      "costToAdd": "要加的税，可为负数用来撤销，累计值下限夹到 0。",
+      "instigatorID": "发起者 cardID。",
+      "qqq": "输出 bool，恒为 false。"
+    },
+    "returns": "qqq 恒为 false。",
+    "notes": [
+      "税是累加值（不是设定），撤销时填相反数。累计不会低于 0。",
+      "税只在敌方指向/攻击这张牌时生效（字段名 AsEnemyTarget）。",
+      "「直到下个友方回合开始」需要自己在 OnStartOfTurn 里用负值撤销。"
+    ],
+    "use_for": [
+      "直到下个友方回合开始，敌方指向或攻击友方单位时 +2 花费"
+    ],
+    "examples": [
+      "grim_day：对所有友方单位 AddKreditsTax(单位, 2, self.cardID, qqq)；新进场单位在 OnOtherCardEnterPlay 里补加；回合开始时用 -2 撤销"
+    ],
+    "confidence": "medium",
+    "evidence": "读了实现（累加后 Max(...,0)）；卡面只有 grim_day 一类，用量很少。"
+  },
+  "GetOperationKreditsSpentThisTurn": {
+    "summary": "读取本回合双方（或当前进行方）在单位行动上已花费的指挥点总数。",
+    "params": {
+      "kreditsSpentThisTurn": "输出 Int：本回合单位行动已花掉的指挥点。"
+    },
+    "returns": "kreditsSpentThisTurn：来自 GameState.OperationKreditsSpentThisTurn。",
+    "notes": [
+      "只统计单位行动（移动/攻击）的花费，不含打牌花费。",
+      "是否按阵营分开统计未确认；实现读的是单个全局字段，推测记录的是当前回合方。"
+    ],
+    "use_for": [
+      "造成等同于本回合单位行动花费的伤害",
+      "本回合单位行动每花费 1 个指挥点获得一次加成"
+    ],
+    "examples": [
+      "sustained_pressure：对 1 个单位造成等同于本回合单位行动花费的伤害：在 GetPlayFromHandDamage 里读取",
+      "claim_objective：单位行动每花费 1 点，所有友方单位 +1 攻击力：在 OnAfterOtherCardAttacks 里读取"
+    ],
+    "confidence": "medium",
+    "evidence": "实现只读一个全局字段；卡面互证；按阵营拆分的问题未确认。"
+  },
+  "ChangeAttack": {
+    "summary": "改变一张牌的攻击力。changeType 决定是永久增加、设为定值，还是挂在发起者名下的可撤销加成。",
+    "params": {
+      "card": "目标牌（场上单位、手牌里的单位、总部皆可对象化传入）。",
+      "instigatorID": "发起者 cardID。type 0/4 以它为键记账；战斗日志也用它。",
+      "amount": "数值。type 1 为增量（可负），type 2 为目标值。",
+      "changeType": "byte。1=永久增加（+amount 直接加到基础攻击，不会自动消失）；2=设为 amount；0=挂在 instigator 名下的加成（用于「具有 +X 攻击力」的条件/光环/回合限定效果，可用 4 撤销，也可由系统在回合末移除）；4=撤销该 instigator 之前 type 0 加的数值。",
+      "skipAction": "bool，全部 false。true 时可能跳过动画/事件，未见使用。",
+      "qqq": "输出 bool，无用。"
+    },
+    "returns": "qqq 无实用信息。",
+    "notes": [
+      "AddAttackUntilEndOfTurn 内部就是 ChangeAttack(type 0) + 回合末移除，所以 type 0 是「非永久、可撤销」的加成。",
+      "「获得 +2+1」类永久加成用 type 1，ChangeAttack 与 ChangeDefense 常成对出现（ChangeAttack 后接 ChangeDefense 278 次）。",
+      "type 2 用于「攻击力变为 X」「交换」。",
+      "类型 3/5-8 在 ChangeBuffsFromCards 的分支里存在，但官方卡未用。"
+    ],
+    "use_for": [
+      "获得 +2 攻击力（永久）",
+      "敌方回合中具有 +4 攻击力（type 0/4 光环）",
+      "攻击力变为 1/交换攻防"
+    ],
+    "examples": [
+      "bloody_eleventh：对战并存活后获得 +2+2：ChangeAttack(self, self.cardID, 2, byte(1), false, qqq)",
+      "cruiser_mk_iii：钳击时 +2 攻击力：ChangeAttack(目标, self.cardID, 2, byte(0), ...)，钳击移除时 byte(4) 撤销",
+      "tempest_mk_v：敌方回合中具有 +4 攻击力：回合切换用 type 0 加、type 4 撤"
+    ],
+    "confidence": "medium",
+    "evidence": "AddAttackUntilEndOfTurn 的实现（type 0 + AddBuffsToRemoveEndOfTurn）；同族 ChangeKreditCost 的实现；多卡面。未单独读 ChangeAttack 实现全文。"
+  },
+  "ChangeDefense": {
+    "summary": "改变一张牌的防御力（生命）。只用 type 1 增加或 type 2 设定。",
+    "params": {
+      "card": "目标牌；给总部加防御时填 GetLocationCardBySide 取得的总部。",
+      "instigatorID": "发起者 cardID。",
+      "amount": "数值：type 1 为增量，type 2 为目标值。",
+      "changeType": "byte。1=永久增加；2=设为 amount（如「防御力变为 1」）。官方卡只出现 1 和 2。",
+      "skipAction": "bool，全部 false。",
+      "qqq": "输出 bool，无用。"
+    },
+    "returns": "qqq 无实用信息。",
+    "notes": [
+      "没有可撤销的 type 0/4 用法（光环式防御加成不走这里）。",
+      "负数增量不等于造成伤害：减少防御走这条不会触发受伤/被消灭事件，需要伤害请用 DamageCard。",
+      "AddDefenseToMultipleCards 是批量版（负数会按伤害类逻辑处理，见该条）。",
+      "总部也是牌，可以直接加防御。"
+    ],
+    "use_for": [
+      "使友方总部获得 +7 防御力",
+      "使 1 个单位获得 +2+1",
+      "使 1 个敌方单位防御力为 1"
+    ],
+    "examples": [
+      "fortification：使友方总部获得 +7 防御力：ChangeDefense(总部, self.cardID, 7, byte(1), false, qqq)",
+      "no_9_commando：使敌方单位防御力为 1：ChangeDefense(目标, self.cardID, 1, byte(2), ...)"
+    ],
+    "confidence": "medium",
+    "evidence": "原语.md 里 type 只出现 1 和 2，卡面一致；未读完整实现。"
+  },
+  "FullyHealCard": {
+    "summary": "把单位修复到满防御（最大防御力）。",
+    "params": {
+      "card": "要修复的牌。只对仍在场且当前防御大于 0 的牌有效。",
+      "healerCardID": "发起修复的牌 cardID，填 self.cardID。",
+      "HealedAmount": "输出 Int：实际修复量（max 防御 - 当前防御），没受伤或被阻止时为 0。"
+    },
+    "returns": "HealedAmount：实际恢复的防御点数。",
+    "notes": [
+      "只补到 maxDefense，不会超过；防御已满则返回 0 且不触发事件。",
+      "触发 OnBeforeFullyRepaired 钩子，订阅卡可阻止修复（此时返回 0）。",
+      "它不负责移除压制，卡面「若被压制，移除压制」需要另调 RemovePin 之类的函数。",
+      "对总部是否有效未确认，卡面都是对陆军单位。"
+    ],
+    "use_for": [
+      "完全修复 1 个陆军",
+      "友方回合开始时完全修复本单位"
+    ],
+    "examples": [
+      "desert_push：完全修复 1 个陆军，若其被压制则移除压制：FullyHealCard(目标, self.cardID, healed)，后接 RemovePin",
+      "42nd_rifles：友方回合开始时完全修复本单位：OnStartOfTurn 里 FullyHealCard(self, self.cardID, healed)"
+    ],
+    "confidence": "high",
+    "evidence": "读了实现：_toHeal = maxDefense - getTotalDefense，OnBeforeFullyRepaired 触发。"
+  },
+  "AddAttackUntilEndOfTurn": {
+    "summary": "使一张牌获得 +X 攻击力，到回合结束时自动失效。",
+    "params": {
+      "card": "目标牌。",
+      "instigatorID": "发起者 cardID。回合结束的撤销以它为键。",
+      "attackToAdd": "攻击力增量，非 0 才生效，可为负数（-1、-2 出现过）。"
+    },
+    "returns": "",
+    "notes": [
+      "实现：ChangeAttack(type 0) 再 GameState.AddBuffsToRemoveEndOfTurn(0, instigatorID)，回合结束统一撤销。",
+      "「直到回合结束」是指当前回合结束（无论谁的回合），不是下个友方回合。",
+      "attackToAdd 为 0 时什么也不做。",
+      "同一发起者对同一牌多次调用的叠加方式取决于记账，未确认。"
+    ],
+    "use_for": [
+      "使 1 个步兵或坦克具有 +5 攻击力，直到回合结束",
+      "使友方单位本回合 +2 攻击力"
+    ],
+    "examples": [
+      "old_hares：使 1 个步兵或坦克具有 +5 攻击力，直到回合结束：AddAttackUntilEndOfTurn(目标, self.cardID, 5)",
+      "model_25：部署：使 1 个友方步兵具有 +2 攻击力，直到回合结束"
+    ],
+    "confidence": "high",
+    "evidence": "读了实现。"
+  },
+  "ChangeHeavyArmor": {
+    "summary": "改变单位的重甲值（对低于重甲数值的伤害免疫的数值）。changeType 约定同 ChangeAttack。",
+    "params": {
+      "card": "目标牌。",
+      "instigatorID": "发起者 cardID。",
+      "amount": "增量，常为 1。",
+      "changeType": "byte。1=永久增加；0=挂在发起者名下的可撤销加成；4=撤销该发起者的加成。",
+      "skipAction": "bool，全部 false。",
+      "qqq": "输出 bool，无用。"
+    },
+    "returns": "qqq 无实用信息。",
+    "notes": [
+      "用量少（8 次），实现未单独读，类型含义按 ChangeAttack 类比，未确认。",
+      "光环式（所有友方 T-34 具有 +1 重甲）用 ApplyTheBuff 里 type 0，RemoveTheBuff 里 type 4。"
+    ],
+    "use_for": [
+      "使 1 个单位获得 +1 重甲",
+      "使所有友方 T-34 具有 +1 重甲（光环）"
+    ],
+    "examples": [
+      "kangaroo_transport：使英国步兵获得闪击和 +1 重甲：ChangeHeavyArmor(目标, self.cardID, 1, byte(1), false, qqq)",
+      "214th_amur：所有友方 T-34 +1 重甲：ApplyTheBuff 里 byte(0)，RemoveTheBuff 里 byte(4)"
+    ],
+    "confidence": "medium",
+    "evidence": "卡面与同族函数类比，未读实现。"
+  },
+  "AddDefenseToMultipleCards": {
+    "summary": "批量给多张牌加防御，当前官方卡只用负数（等于批量削减防御）。",
+    "params": {
+      "receiverIDs": "输入数组：要处理的牌 ID 列表（带 ▶ 的数组入参）。",
+      "amount": "每张牌加的防御；官方只见 -2。负数时走单独分支（实现开头判断 amount<0）。",
+      "giverCardID": "发起者 cardID。",
+      "qqq": "输出 Int，无用。"
+    },
+    "returns": "qqq 无实用信息。",
+    "notes": [
+      "用于「使所有单位获得 -1-2」这类批量削弱，只用于防御。",
+      "负数分支走特殊处理，是否会因防御降到 0 以下而消灭牌，未确认；卡面「获得 -1-2」靠配对的 ChangeAttack 实现攻击力 -1。",
+      "仅 2 张卡使用，参数含义未能全部验证。"
+    ],
+    "use_for": [
+      "使所有单位获得 -1 攻击力、-2 防御力（批量削弱）"
+    ],
+    "examples": [
+      "root_out_the_enemy：使所有单位获得 -1-2：ChangeAttack 配 AddDefenseToMultipleCards(affectedUnits, -2, self.cardID, qqq)",
+      "119_grenadier：OnEndOfTurn 里同样用法"
+    ],
+    "confidence": "low",
+    "evidence": "只读了实现开头，卡面推断。"
+  },
+  "DamageCard": {
+    "summary": "对一张牌造成伤害（防御减少）。防御降到 0 或以下即被消灭，会触发「被消灭」「亡计」等事件。",
+    "params": {
+      "card": "受伤的牌。必须在战场上（IsLocatedOnBoard），否则只打日志并返回 false；总部也可以。",
+      "amount": "伤害值。会先经过 OnDealDamage 系列钩子修正（加伤、减伤、免疫），最终伤害可能与 amount 不同。",
+      "damagerCardID": "造成伤害的牌 cardID，填 self.cardID。决定事件里的「伤害来源」，也用于总部溢出时的敌方判断。",
+      "isRedirected": "bool。true 表示这次伤害是被转移来的（如 guard 类转移），会跳过部分加伤计算；官方只有 6 次 true。",
+      "fromFight": "bool。是否来自战斗。直接伤害填 false（官方全 false）。true 时会按战斗伤害类规则触发。",
+      "isFightDefenderDamage": "bool。战斗防守方受到的伤害，只在 MakeCardsFight 等战斗路径用 true，直接伤害填 false。",
+      "targetDestroyed": "输出 bool：受伤后防御是否 <= 0（被消灭）。"
+    },
+    "returns": "targetDestroyed：是否因此被消灭。",
+    "notes": [
+      "它不是攻击：不触发「攻击时」「攻击后」「对战」类钩子，也不引发反击。MakeCardsFight 才是对战。",
+      "它会触发「受到伤害」「造成伤害」类钩子（ExecuteBeforeReceiveDamage、ExecuteOnCardDealDamageEffects）和被消灭链：OnBeforeOtherCardDestroyed → 离场 → OnDestroyed/亡计。",
+      "若伤害来源有 excess（溢出）能力，且来源是单位、目标是单位，则多出的伤害会打到对方总部。",
+      "总部被打到 0：直接结束对局（HQ_DestroyedEndMatch），不走普通离场。",
+      "targetDestroyed 由防御是否 <= 0 判定，可用来做「若消灭则…」的后续（例如生成牌）。",
+      "对手牌、牌库里的牌无效（必须在战场）。",
+      "最终伤害 <= 0 时（被减伤/免疫钩子压成 0）不扣血，只播通知。重甲对 DamageCard 的具体作用未确认。"
+    ],
+    "use_for": [
+      "对 1 个敌方坦克造成 5 点伤害",
+      "对敌方总部造成伤害",
+      "造成等同于某个数值的伤害"
+    ],
+    "examples": [
+      "for_the_king：对 1 个敌方坦克造成 5 点伤害：DamageCard(目标, 伤害变量, self.cardID, false, false, false, destroyed)",
+      "defend_in_depth：对 1 个单位造成等同于敌方手牌数的伤害",
+      "144th_infantry_regiment：对敌方总部造成伤害：目标取 GetLocationCardBySide 的敌方总部"
+    ],
+    "confidence": "high",
+    "evidence": "读了 DamageCard 与 ApplyDamageToCard 实现。"
+  },
+  "DestroyCard": {
+    "summary": "直接消灭一张牌（不经过伤害），触发「被消灭」及亡计。",
+    "params": {
+      "card": "要消灭的牌。无效则忽略；对总部是否有效未确认（RemoveCardFromBoard 对总部会拒绝，DestroyCard 无此检查）。",
+      "destroyerCard": "发起消灭的牌对象（不是 ID），填 self。必须有效，否则什么都不做。"
+    },
+    "returns": "",
+    "notes": [
+      "实现：触发 OnBeforeOtherCardDestroyed → NotifyDestroyUnit → ApplyRemoveCardFromBoard(destroyed=true)，所以会触发「被消灭时」、亡计、OnOtherCardDestroyed。",
+      "不会造成伤害，也不算攻击；对重甲、护盾类没有区别（除非有专门的免疫消灭钩子）。",
+      "与 RemoveCardFromBoard 的差别：后者不算被消灭，不触发亡计。",
+      "总部是否会因此失败未确认；官方卡全是消灭单位。"
+    ],
+    "use_for": [
+      "消灭 1 个敌方单位",
+      "消灭 1 个精英单位",
+      "消灭随机单位"
+    ],
+    "examples": [
+      "for_glory：消灭 1 个精英单位：DestroyCard(目标, self)",
+      "blade_of_the_samurai：消灭 1 个敌方单位：DestroyCard(目标, self)"
+    ],
+    "confidence": "high",
+    "evidence": "读了实现。"
+  },
+  "DamageMultipleCards": {
+    "summary": "批量对多张牌造成同样的伤害，并返回其中被消灭的牌。",
+    "params": {
+      "receiverIDs": "输入数组：受伤牌的 ID 列表（可含总部、不同阵营）。",
+      "amount": "每张牌受到的伤害。",
+      "damagerCardID": "造成伤害的牌 cardID，填 self.cardID。",
+      "cardsDestroyed": "输出数组：被消灭的牌 ID 列表。"
+    },
+    "returns": "cardsDestroyed：本次被消灭的牌 ID 数组。",
+    "notes": [
+      "内部是 ApplyDamageToMultipleCards：先统一结算所有伤害，再统一发 OnBeforeOtherCardDestroyed、离场与亡计，顺序与逐个 DamageCard 不同（同时死亡）。",
+      "列表为空则不做任何事。",
+      "不算攻击，不触发对战钩子；会触发受伤类钩子和被消灭链。",
+      "要事先把目标收集进数组（GetCardsOnBoardBySide / GetAllUnitsOnBoard 等），数组里的牌在伤害前后可能已不在场。"
+    ],
+    "use_for": [
+      "对所有目标造成 4 点伤害",
+      "对所有敌方单位造成 3 点伤害",
+      "对相邻单位造成伤害"
+    ],
+    "examples": [
+      "winter_offensive：对所有目标造成 4 点伤害：DamageMultipleCards(cardsToDamage, 4, self.cardID, destroyed)",
+      "carpet_bombing：对所有敌方单位造成 3 点伤害：伤害值用变量"
+    ],
+    "confidence": "high",
+    "evidence": "读了 DamageMultipleCards 与 ApplyDamageToMultipleCards 的部分实现。"
+  },
+  "DestroyMultipleCards": {
+    "summary": "批量消灭多张牌。",
+    "params": {
+      "cardsToDestroy": "输入数组：要消灭的牌 ID 列表。",
+      "destroyerCardID": "发起者 cardID，填 self.cardID。",
+      "qqq": "输出 Int，恒为 0，无用。"
+    },
+    "returns": "qqq 恒为 0。",
+    "notes": [
+      "列表为空则什么都不做；否则调 ApplyDestroyMultipleCards，同时结算被消灭与亡计。",
+      "被消灭（算「被消灭」，会触发亡计），不同于 RemoveMultipleCardsFromBoard。",
+      "常配合 GetRandomCard / GetCardsOnBoardBySide 先挑选目标。"
+    ],
+    "use_for": [
+      "消灭所有单位",
+      "随机消灭 2 个敌方单位",
+      "消灭所有受伤的单位"
+    ],
+    "examples": [
+      "to_the_last_man：消灭所有单位：DestroyMultipleCards(cardsToDestroy, self.cardID, qqq)",
+      "high_altitude_bombing：随机消灭 2 个敌方单位：数组为随机挑出的 2 张牌"
+    ],
+    "confidence": "high",
+    "evidence": "读了实现（Array_Length>0 后 ApplyDestroyMultipleCards）。"
+  },
+  "RemoveCardFromBoard": {
+    "summary": "把一个单位从战场上移除，但不算被消灭：不触发亡计与「被消灭时」。",
+    "params": {
+      "cardID": "要移除的单位 ID。只能是单位；对总部会被拒绝并打日志「wants to remove HQ?」。",
+      "discarderID": "发起移除的牌 cardID，填 self.cardID。",
+      "qqq": "输出 bool，恒为 false。"
+    },
+    "returns": "qqq 恒为 false。",
+    "notes": [
+      "内部 ApplyRemoveCardFromBoard(destroyed=false)，所以走离场/离开战场钩子，但不算消灭，没有亡计。",
+      "常与后续「返回手中/洗入卡组/复制」配合（移除后再 SpawnCardInDeckBySide 等，战争迷雾即如此）。",
+      "回合限定的暂时移除（He 162 蝾螈）靠移除后记录，下回合开始再重新生成。",
+      "要消灭并触发亡计请用 DestroyCard。"
+    ],
+    "use_for": [
+      "移除 1 个单位（不触发亡计）",
+      "攻击后移除本单位，直到下个友方回合开始",
+      "移除并将复制置于卡组顶"
+    ],
+    "examples": [
+      "fog_of_war：移除 1 个单位，将 2 张复制置于所有者卡组顶：RemoveCardFromBoard(目标.cardID, self.cardID, qqq)",
+      "salamander：攻击后移除本单位，下个友方回合开始时回来：RemoveCardFromBoard(self.cardID, self.cardID, qqq)"
+    ],
+    "confidence": "high",
+    "evidence": "读了实现：IsUnit 检查，ApplyRemoveCardFromBoard 的 destroyed 参数为 false；对比 DestroyCard 的 true。"
+  },
+  "MakeCardsFight": {
+    "summary": "让两张单位互相战斗：各自对对方造成等于自身攻击力的伤害，同时结算，不用经过攻击流程。",
+    "params": {
+      "unitThisSide": "己方单位（通常是 self 或新生成的单位）。必须有效。",
+      "unitOppositeSide": "对方单位（被指向或随机选出）。必须有效。",
+      "instigatorID": "发起者 cardID，填 self.cardID。",
+      "qqq": "输出 Int，无用。"
+    },
+    "returns": "qqq 无实用信息。",
+    "notes": [
+      "伤害值取各自 getTotalAttack，经 OnDealDamageAddDamage 系列钩子修正后，两边同时 ApplyDamageToCard，战斗防守方标记 isFightDefenderDamage=true。",
+      "触发 OnBeforeUnitsFight 订阅卡；不会触发 OnAttack/OnAfterAttack 一类「攻击」钩子，也不消耗行动。",
+      "任一方已离场（不在场上）时，对应的那一方伤害不计算。",
+      "不会自动选择目标，需要先 GetRandomCard 或 targetCard。",
+      "两次 ApplyDamageToCard 的 fromFight/isFightDefenderDamage 标志不同（一次标记为防守方伤害），具体哪边未确认。"
+    ],
+    "use_for": [
+      "与 1 个敌方单位战斗",
+      "使其与 1 个敌方单位战斗（先生成单位再对战）",
+      "双方各自随机选 1 个单位战斗"
+    ],
+    "examples": [
+      "heinkel_he_219：部署：与 1 个敌方单位战斗：MakeCardsFight(self, 目标, self.cardID, qqq)",
+      "sloped_armor：生成 IS-2 后使其与 1 个敌方单位战斗：MakeCardsFight(刚生成的单位, 目标, self.cardID, qqq)",
+      "chance_encounter：双方各随机召集 1 个单位的复制，使其战斗"
+    ],
+    "confidence": "high",
+    "evidence": "读了实现：两侧攻击力互相 ApplyDamageToCard，战斗标志。"
+  },
+  "TriggerDestruction": {
+    "summary": "触发一张牌的「亡计」效果，但不消灭这张牌。",
+    "params": {
+      "card": "要触发亡计的牌（必须有效，必须有亡计能力或自定义 destruction 能力）。",
+      "instigatorID": "发起者 cardID。",
+      "StealSide": "bool。true 时以相反阵营作为这张牌的主人去触发亡计（让亡计效果为敌方生效，用在夺取类卡牌）；官方全 false。",
+      "RemoveDestruction": "bool。true 时触发后移除该牌的亡计能力（只用于一次性用法）；官方 1 次 true。",
+      "qqq": "输出 Int，无用。"
+    },
+    "returns": "qqq 无实用信息。",
+    "notes": [
+      "不会让牌离场，也不会消灭；只执行亡计效果，所以可对在场单位重复触发。",
+      "带 StopDestructionEffect 属性的牌不会触发。",
+      "触发次数可被 OnDestructionEffectTriggered 之类钩子翻倍（实现里有 TriggerMultiple 循环）。",
+      "常与 ConvertCard 连用（先触发亡计，再转换，如 out_with_the_old）。"
+    ],
+    "use_for": [
+      "触发其亡计",
+      "触发其亡计，将其转换为另一张牌",
+      "使 1 个单位获得亡计后立刻触发"
+    ],
+    "examples": [
+      "out_with_the_old：指向受伤的苏联空军，触发其亡计，转换为雅克-9：TriggerDestruction(目标, self.cardID, false, false, qqq)，后接 ConvertCard",
+      "jungle_warfare：使 1 个单位获得亡计后触发其亡计"
+    ],
+    "confidence": "medium",
+    "evidence": "读了实现前半段；StealSide 的完整作用未读到末尾，按代码（切换 side 触发）推断。"
+  },
+  "RemoveMultipleCardsFromBoard": {
+    "summary": "批量移除多个单位（不算消灭，不触发亡计）。",
+    "params": {
+      "cardIDs": "输入数组：要移除的单位 ID 列表。",
+      "discarderID": "发起者 cardID，填 self.cardID。",
+      "qqq": "输出 bool，无用。"
+    },
+    "returns": "qqq 无实用信息。",
+    "notes": [
+      "只有严冬（depths_of_winter）使用：先把左侧阵线、前线、右侧阵线等位置的单位 ID 分别收集进数组，对每个数组调用一次，再用 SpawnMultipleCardsOnBattlefield 按原数量补回「轻步兵」。",
+      "语义同 RemoveCardFromBoard：移除而非消灭。实现未读，是否对总部拒绝为推断。"
+    ],
+    "use_for": [
+      "移除所有单位",
+      "移除所有单位，并将等量替代单位加入同一阵线"
+    ],
+    "examples": [
+      "depths_of_winter：移除所有单位，将等量「轻步兵」加入同一阵线：对 bordLeftCardIDs 和 boardFrontlineCardIDs 各调一次"
+    ],
+    "confidence": "low",
+    "evidence": "只有 1 张卡使用，未读实现，按同族 RemoveCardFromBoard 推断。"
+  },
+  "TriggerDeployment": {
+    "summary": "触发一张牌的「部署」效果（再执行一遍部署）。",
+    "params": {
+      "card": "要触发部署的牌。",
+      "instigatorID": "发起者 cardID。",
+      "qqq": "输出 Int，无用。"
+    },
+    "returns": "qqq 无实用信息。",
+    "notes": [
+      "只用于 air_escort（触发所有友方单位的非指向部署）和 TriggerMultipleDeploymentEffects 系统路径。",
+      "非指向：要指向的部署不会重新触发，只处理不需要选目标的部署。",
+      "未读实现，上述为卡面推断。"
+    ],
+    "use_for": [
+      "触发所有友方单位的非指向部署"
+    ],
+    "examples": [
+      "air_escort：触发所有友方单位的非指向部署：对列表逐张 TriggerDeployment(单位, self.cardID, qqq)"
+    ],
+    "confidence": "low",
+    "evidence": "只有 2 次使用，未读实现。"
+  },
+  "SpawnCardOnBattlefield": {
+    "summary": "在指定阵营的战场上生成一张牌，可选支援阵线或前线，也可插到指定位置。是最常用的「召集/加入阵线」原语。",
+    "params": {
+      "side": "生成到哪一方的战场。填 self.side=己方；填 GetOppositeSide 的结果=生成到敌方（chance_encounter 对敌方召集即这样用）。",
+      "Frontline": "bool。false=加入该 side 的支援阵线（GetSupportLineLocationBySide(side)）；true=加入前线（location 7，共用）。",
+      "card_name": "要生成的牌的内部名（Name），如 card_unit_light_infantry；也可填已有牌的 .self.name 来复制。填 None 或 spawnerID<=0 会让调用无效。",
+      "spawnerID": "生成者 cardID，必须大于 0（否则不生成，返回 0）；决定金卡属性（继承生成者 isGoldCard）。",
+      "campaignName": "输入输出 Text，战役用的名字文本，普通对局填局部变量（Temp_text_Variable），不用管。",
+      "giveBlitz": "bool。true 时生成后给闪击（GiveBlitz）。",
+      "locationNumber": "Int，在阵线中的位置。-1=追加到末尾（最右侧）；>=0=插入到该下标（0=最左侧，brewster_f2a 用 0）。官方绝大多数用 -1。",
+      "salvageFaction": "Enum<EFactionEnum>，byte 0。用于「打捞」牌的阵营标记；0 以外的值会生成一个标记为 salvaged 的牌。普通填 byte(0)。",
+      "makeVeteran": "bool。true 时生成后升为老兵。官方全 false。",
+      "forceGoldCard": "bool。true 时强制为金卡（与 spawner 的 isGoldCard 做 OR）。",
+      "spawnedCardID": "输出 Int：生成牌的 cardID；生成失败为 0。",
+      "isMuster": "bool。true 表示以「召集」方式进入：触发进入战场事件的模式为召集（mustered），部署类效果按召集规则处理；官方 258 次 true、20 次 false。false 时按普通进场模式触发。"
+    },
+    "returns": "spawnedCardID：生成牌的 ID，失败为 0。",
+    "notes": [
+      "能否召集到敌方：能。side 填敌方阵营即进入敌方支援阵线（chance_encounter、depths_of_winter 的 side 1/2 都证明），牌的所有者就是该 side。",
+      "支援阵线满了：非前线时，若目标阵线已满（FetchCardsByLocation 的 isLocationFull）且不是生成已有牌，则放弃生成，spawnedCardID=0，不报错；调用后要检查返回值是否为 0（例如接 GetCardFromID 前）。",
+      "前线（Frontline=true）：没有数量上限检查，但如果前线当前被「另一方」控制（GetFrontlineOwnerSide 是 side 的对方），就拒绝生成并打日志 'Trying to move a unit to frontline but frontline owned by the other side'，返回 0。所以往己方前线加人要求前线在己方手里或无人控制；往敌方 side 的前线加人则要求前线属于敌方或无人控制。",
+      "生成后会触发进入战场事件：isMuster=true 时以召集模式（模式 6）触发 OnEnterPlay 与「其他牌进入」类钩子，false 时为模式 3。",
+      "spawnerID 不能为 0：开局（OnStartOfGame）里的地点牌也要传 self.cardID。",
+      "SpawnCardInFrontline 是它的前线专用版本（固定 Frontline=true 效果，参数顺序不同）。",
+      "生成数多张时要连续调用多次，每次都可能因阵线满而失败；一次生成多张用 SpawnMultipleCardsOnBattlefield。",
+      "locationNumber>=0 时，使用 InjectCardIntoLocation 插入，已有牌右移。"
+    ],
+    "use_for": [
+      "将 2 个「X」加入支援阵线",
+      "将「X」加入前线（若前线无敌方单位）",
+      "复制本单位",
+      "对敌方召集卡组里的单位",
+      "给生成的牌闪击"
+    ],
+    "examples": [
+      "fiat_br_20：部署：将 2 个第 3 山地团加入支援阵线：调用两次 SpawnCardOnBattlefield(self.side, false, name:card_unit_3rd_alpini, self.cardID, tmp, false, -1, byte(0), false, false, id, true)",
+      "hms_illustrious：将 2 个剑鱼 Mk I 加入支援阵线并使其获得闪击：giveBlitz=true",
+      "chance_encounter：双方各随机召集卡组中 1 个单位的复制：第二次调用 side 用 GetOppositeSide 的结果，生成到敌方支援阵线"
+    ],
+    "confidence": "high",
+    "evidence": "读了 SpawnCardonBattlefield 与 SpawnCardToBoard 的实现，并对照 chance_encounter 的敌方 side 调用。"
+  },
+  "SpawnCardInFrontline": {
+    "summary": "把一张牌加入前线（固定前线位置 7）。参数顺序与 SpawnCardOnBattlefield 不同，用于地点牌的开局生成和「若前线没有敌方单位，加入前线」类效果。",
+    "params": {
+      "card_name": "要生成的牌的内部名。",
+      "side": "生成牌的所属阵营，填 self.side 或 byte 1/2。注意没有 Frontline 参数，一定去前线。",
+      "spawnerID": "生成者 cardID；开局地点牌可传 int 0（官方 97 次填 0），此时不继承金卡属性。",
+      "campaignName": "输入输出 Text，战役名字文本，普通对局不用管。",
+      "giveBlitz": "bool，生成后是否给闪击（官方基本 false）。",
+      "spawnedCardID": "输出 Int：生成牌的 ID；失败为 0。",
+      "salvageFaction": "Enum<EFactionEnum>，实际固定传 byte(0)（实现里 salvage 参数写死为 0）。",
+      "locationNumber": "Int，前线中的位置，-1=追加末尾，>=0 为指定下标。",
+      "makeVeteran": "bool，是否升为老兵，官方全 false。",
+      "isMuster": "bool，是否以召集方式进入，官方全 true。"
+    },
+    "returns": "spawnedCardID：生成牌的 ID，失败为 0。",
+    "notes": [
+      "内部调用 SpawnCardToBoard(location=7)，所以与 SpawnCardOnBattlefield(Frontline=true) 受同样限制：如果前线被另一方控制则拒绝，返回 0。",
+      "能指定 side 为敌方（则要求前线属于敌方或无人），官方卡基本是 self.side 或开局时双方各一份（byte 1 和 2 各 46 次，用于开局生成每方的前线地点单位）。",
+      "前线本身没有数量满的判断（与支援阵线不同）。",
+      "常见于开局初始化：OnStartOfGame 里为双方在前线放兵（地点牌）。",
+      "spawnerID 为 0 时 campaignName 为空走另一条路径，也能正常生成（实现里先判断 spawnerID>0 取金卡属性）。"
+    ],
+    "use_for": [
+      "若前线没有敌方单位，将 2 个「X」加入前线",
+      "开局在前线放置初始单位",
+      "移至前线后补充单位"
+    ],
+    "examples": [
+      "momentum：若前线没有敌方单位，将 2 个一号坦克 B 型加入前线：SpawnCardInFrontline(name:card_unit_panzer_i_brothers, self.side, self.cardID, tmp, false, id, byte(0), -1, false, true)",
+      "airdrop：使前线 1 个敌方单位撤退，然后若前线没有单位，将 2 个第 2 伞兵旅加入前线",
+      "开局地点牌：OnStartOfGame 里 SpawnCardInFrontline(name:..., byte(1), 0, ...) 并对 byte(2) 再调一次"
+    ],
+    "confidence": "high",
+    "evidence": "读了实现：直接 SpawnCardToBoard(location=7)；与 SpawnCardonBattlefield 的前线分支对比。"
+  },
+  "ConvertCard": {
+    "summary": "把一批牌（手牌或场上）转换成另一张牌。可以转成指定名字的牌，或转成已有牌对象的复制（convertIntoCardID）。",
+    "params": {
+      "cardIDs": "输入数组：要转换的牌 ID 列表。地点牌会被跳过（实现里检测 IsLocation）。",
+      "instigatorID": "发起者 cardID。",
+      "convertToCardName": "目标牌的内部名（Name）。填 None 且 convertIntoCardID>0 时改为转成该牌的复制。",
+      "convertIntoCardID": "Int：转成这张已有牌的复制；0 表示不用，改用 convertToCardName。监视（surveil）等「转换为 1 个单位」用它。",
+      "skipTrigger": "bool。true 时不触发新牌的进入战场/创建钩子；官方全 false。",
+      "newCardIDs": "输出数组：转换后新牌的 ID 列表。"
+    },
+    "returns": "newCardIDs：转换后的新牌 ID。",
+    "notes": [
+      "场上牌：先以「转换」方式移出战场（ApplyRemoveCardFromBoard 的 converting 标记，不算消灭，不触发亡计），再在原位置生成新牌；新牌在场上时会触发 OnEnterPlay（模式 5，转换）。",
+      "手牌转换保持在手牌里，原牌被替换，位置与槽位保留。",
+      "转成的新牌有烟幕类标记的会被清掉（RemoveSmokescreen）。",
+      "旧牌的 location 记录在 _oldLocation，新牌生成回同一位置/阵营。",
+      "与 TriggerDestruction 配合可做「触发亡计后转换」。",
+      "convertIntoCardID 非 0 时是复制那张牌对象（含 salvage 信息），不是按名字重新创建。"
+    ],
+    "use_for": [
+      "将 1 个花费不大于 2 的单位转换为「溃军」",
+      "将手牌转换为 1 个单位",
+      "把受伤单位转换为「X」"
+    ],
+    "examples": [
+      "rout：将 1 个花费不大于 2 的单位转换为溃军：ConvertCard([目标ID], self.cardID, name:card_unit_routed_troops, 0, false, newIds)",
+      "surveil：选择 1 张手牌转换为 1 个单位：ConvertCard([手牌ID], self.cardID, name:None, self.unitTargeted, false, newIds)",
+      "out_with_the_old：先 TriggerDestruction 再转换为雅克-9"
+    ],
+    "confidence": "medium",
+    "evidence": "读了实现前半段（场上牌转换路径、convertIntoCardID 分支）；手牌路径靠推断。"
+  },
+  "SpawnMultipleCardsOnBattlefield": {
+    "summary": "按名字数组批量生成多张牌到战场，直到支援阵线满为止。",
+    "params": {
+      "side": "生成到哪一方，己方填 self.side，敌方填 GetOppositeSide 的结果或 byte 1/2。",
+      "Frontline": "bool。false=该 side 的支援阵线；true=前线。",
+      "cardNames": "输入数组 Array<Name>：要生成的牌名列表；数组为空或 spawnerID<=0 则不生成。",
+      "spawnerID": "生成者 cardID，必须大于 0。",
+      "giveBlitz": "bool。true 时每张生成的牌都获得闪击。",
+      "spawnedCardIDs": "输出数组：实际生成的牌 ID 列表。",
+      "makeVeteran": "bool，是否升为老兵，官方全 false。",
+      "isMuster": "bool，是否以召集方式进入，官方全 true。"
+    },
+    "returns": "spawnedCardIDs：实际生成成功的牌 ID（支援阵线满后后面的不生成）。",
+    "notes": [
+      "「将数个轻步兵加入支援阵线，直到已满」的写法：自己构造足够长的名字数组（CreateLightInfantryArr 之类），本原语逐个生成，非前线时每生成一张检查阵线是否已满，满了就停止。",
+      "前线（Frontline=true）无满检查。是否检查前线被对方控制的限制未读，推测与 SpawnCardOnBattlefield 相同。",
+      "不能指定位置，没有 locationNumber 参数，统一追加到末尾。",
+      "生成后会向订阅卡发 OnOtherCardCreatedAlterCard(模式 3) 等事件。",
+      "与 RemoveMultipleCardsFromBoard 搭配做「移除所有单位，等量替换」（depths_of_winter）。"
+    ],
+    "use_for": [
+      "将数个「轻步兵」加入支援阵线，直到已满",
+      "将数个「第 506 空降步兵团」加入支援阵线并使其获得闪击",
+      "移除所有单位后将等量轻步兵加入同一阵线"
+    ],
+    "examples": [
+      "no_surrender：将数个轻步兵加入支援阵线，直到已满，使其获得闪击：SpawnMultipleCardsOnBattlefield(self.side, false, lightInfantries, self.cardID, true, ids, false, true)",
+      "parachute_assault：将数个第 506 空降步兵团加入支援阵线，直到已满，并使其获得闪击和冲击",
+      "depths_of_winter：side 填 byte 1 和 2，各自补回等量轻步兵"
+    ],
+    "confidence": "medium",
+    "evidence": "读了实现（循环、满检查、通知）；敌方 side 与前线限制靠和 SpawnCardOnBattlefield 类比。"
+  },
+  "SpawnNextToCard": {
+    "summary": "在指定牌的右边紧挨着生成一张牌（同阵线同阵营），可选复制其攻防差值。",
+    "params": {
+      "card_name": "要生成的牌的内部名。",
+      "spawnerId": "作为参照的牌 cardID（通常是 self.cardID）：新牌放在它所在位置的下一格（locationNumber+1），继承它的阵营、所在阵线位置、金卡属性。",
+      "side": "生成牌的阵营，填 self.side；实际放置的阵营、位置取自参照牌（spawnerCardRef.side/location），此参数的作用未确认。",
+      "spawnedCardID": "输出 Int：生成牌的 ID。",
+      "copySpawnerAttack": "bool。true 时把新牌攻击力调整到与参照牌相同（ChangeAttack type 1 加差值）。官方全 false。",
+      "copySpawnerDefense": "bool。true 时复制防御（未读到相应代码，可能未实现）。官方全 false。",
+      "salvageFaction": "Enum<EFactionEnum>，传给打捞标记，官方 byte 0 或 self.salvageFaction。",
+      "makeVeteran": "bool，是否升为老兵（官方 1 次 true）。",
+      "isMuster": "bool，是否以召集方式进入，官方全 true。"
+    },
+    "returns": "spawnedCardID：生成牌的 ID。",
+    "notes": [
+      "位置完全跟着参照牌：同一条阵线、同一阵营。无法用来往敌方或前线放人，除非参照牌本身在那里。",
+      "没有处理阵线已满的判断（调用的 SpawnCardToBoard 会因阵线满而返回 0）；调用后新牌 ID 可能为 0。",
+      "只有两张卡使用，且都在 OnMoveToFrontline 里：单位移到前线时，在其旁边再生成一个自己。",
+      "不给闪击（giveBlitz 固定 false）。"
+    ],
+    "use_for": [
+      "移至前线时，在其旁边生成一个复制",
+      "在本单位旁边加入「X」"
+    ],
+    "examples": [
+      "47th_infantry_regiment：移至前线时在旁边生成同名单位：SpawnNextToCard(name:card_unit_47th_infantry_regiment, self.cardID, self.side, id, false, false, self.salvageFaction, true, true)",
+      "brewster_f2a：移至前线时生成「布鲁斯特 F2A」，makeVeteran=false"
+    ],
+    "confidence": "medium",
+    "evidence": "读了实现：SpawnCardToBoard(side=参照牌 side, location=参照牌 location, locationNumber=参照牌位置+1)。"
+  }
+}
