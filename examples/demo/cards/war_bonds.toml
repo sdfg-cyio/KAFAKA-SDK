@@ -8,4 +8,4 @@ text_zh = "下个友方回合，获得 5 个指挥点，无法使用指令。"
 text_en = "Next turn, you gain 5 additional kredits and cannot give orders."
 history_zh = "战时政府向民众发行债券筹措军费，把明天的钱拿到今天来花。"
 history_en = "Wartime governments sold bonds to the public to fund the war, spending tomorrow's money today."
-art = "art/war_bonds.jpg"
+# 可选：指定自己的卡图，省略时沿用底板。

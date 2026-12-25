@@ -9,3 +9,6 @@ build/
 bases/
 kafaka_base/
 tools/repak/
+tools/vendor_ue.py
+tools/export_ai_ref.py
+tools/export_cards.py

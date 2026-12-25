@@ -24,7 +24,7 @@ KAFAKA 的 mod 平台：作者用 SDK 把 DIY 卡做成 `.kmod`，玩家机器�
 
 | 路径 | 内容 |
 |---|---|
-| `kafaka/ue/` | UE 资产与字节码库，由 `tools/vendor_ue.py` 从开发树同步，**勿手改** |
+| `kafaka/ue/` | UE 资产与字节码库，随 SDK 版本同步 |
 | `kafaka/sdk/` | 作者用的 SDK：项目格式（project.py）、编译（compile.py）、命令行（`__main__.py`） |
 | `kafaka/kmod.py` | .kmod 格式读写 |
 | `kafaka/merge.py` | 合并器（玩家机器上运行，只拼表和打包） |
@@ -69,28 +69,23 @@ python -X utf8 -m kafaka.sdk merge
 | `effects` | | `[effects.事件名]` 表：用 kfx 效果语言改写底板的某个事件（`kafaka/ue/kfx.py`，说明见 `docs/06-effects语言.md`） |
 | `tags` | | 额外游戏标签，如 `["autoplay"]` |
 
-## 现状（v2.6，2026-12-22）
+## 兼容范围（v2.6 / v2.65）
 
 - 默认同时打包 PC 和 Android 资源，实际对局需分别验证。
-- DIY 卡归常设的 DIY 套组（exe 枚举 DIY=27，收藏里显示「自制」+ 齿轮图标，和回调并列）。套组表的行、图标和收藏筛选按钮都在回调包里（`pc/callback_cardset.py` 的 DIY_ROW、`pc/callback_icon.py`）；回调包没有这一行时合并器自动退回回调套组（`merge.card_set_of`）。手机的 so 还没补这个枚举。
-- 2.6 去掉了过渡做法 `pack`/`install`/`restore`（把卡并进回调包整包覆盖），代码在开发树 `backup_v26_diyset_1222/kafaka/sdk/callback.py`。
+- DIY 卡归自制套组。回调包缺少对应套组时，合并器退回回调套组。使用 `build` 生成 `.kmod`，用 `compat` 检查包间冲突。
 - AI 卡组（模块 4）：作者工具打成单独的 KAFAKA-AI-SDK 包（`ai_sdk/` 是它的入口手册，文档在 `docs/ai/`）。
 
 ## 维护：重新生成数据
 
-开发树（Kardre）里改了字节码库或签名表后，在 platform 目录依次运行：
+以下命令按需运行。内置卡组和模型参考随 SDK 更新，无需重新导出。
 
 ```
-python tools/vendor_ue.py                                   # 同步 kafaka/ue/
 python -X utf8 tools/export_hooks.py <官方解包的 Blueprints/Cards 目录>   # data/底板事件.json
 python -X utf8 tools/gen_docs.py                            # docs/07、docs/08
 python -X utf8 tools/export_bases.py                        # bases/（官方包更新后；要 local.toml 的 aes_key）
 # kafaka_base/：KAFAKA 发了新版后，从新发行版复制 work/ 下 5 个 json（callback_cards_data、deck_codes_all、deck_codes_community、kards_cards_data、pak_cards_data）
-python -X utf8 tools/export_ai_ref.py                       # data/ai/、data/ai_ref/（AI 内核改了后）
 python -X utf8 tools/gen_ai_docs.py                         # docs/ai/A05～A07
 python -X utf8 tools/build_sdk_zip.py <日期>                 # 打试用包 platform_dist/KAFAKA-DIY-SDK-试用版-<日期>.zip 和 KAFAKA-AI-SDK-…
 ```
 
-签名表在开发树生成：`python -X utf8 -m pc.build_cardfn_sigs`（cardFunction 原语，来自积木字典）、
-`python -X utf8 -m pc.build_bco_sigs <Cards 目录>`（卡牌方法，从官卡调用点归纳）、
-`python -X utf8 -m pc.harvest_prop_templates2 <Cards 目录>`（新建局部变量用的属性模板）。
+签名表和属性模板位于 `kafaka/ue/`。

@@ -960,7 +960,7 @@
   "模拟不了的东西用 effects.gain(sim, side, 分值) 记分：牌库操作、下回合才触发的效果、对手下回合受限等。分值大致 1 分 = 抽 1 张牌（sim_rules.DRAW_V=2.0 是缺牌时抽 1 张的价值）；对敌方有利的效果传敌方的 side，会自动变成负分。别用 gain 去替代本回合就能直接改 sim 的效果，否则 AI 看不到场面变化。",
   "“每回合一次”用 effects.once(sim, ('键', u.id))，第一次返回 True，之后 False。“第二张指令”看 sim.played，且要判 u.side == sim.me，因为规划只模拟我方回合。费用变化用 cost 钩子（基础费从 card_db.get(c.name)['kredits'] 取，别用 c.cost，快照里它可能已被减过），整场景的加费减费用 cost_aura。",
   "钩子的参数里 u 是带钩子的场上单位（光环持有者），x / new / dead 是触发它的另一个单位，别搞混；签名以每个条目的 sig 为准，参数个数写错会在调用时抛异常。被抑制（suppress）的单位所有钩子失效，引擎自己处理。",
-  "mod 新卡只能给“原本没有模型”的卡注册：只要 cards.py 里动了任何一张内置卡（含已有模型的官卡）的钩子，整份 cards.py 会被撤销并在启动器里报“不能改已有卡的模型”。新卡的名字写完整内部名（card_unit_/card_event_ 开头）。cards.py 只能 import 白名单里的模块和成员（effects、sim_rules、sim、card_rules、card_db 和少量标准库），多写会在加载时被语法树检查拦下。",
+  "原版 v2.6 直接修改已有模型会撤销整份注册。v2.65 保留已有整卡，继续加载其他新模型。SDK 的 build 和 arena 对标准 card、on 注册自动避让，缺失钩子见 status.skipped_models。新卡的名字写完整内部名（card_unit_/card_event_ 开头）。cards.py 只能 import 白名单里的模块和成员（effects、sim_rules、sim、card_rules、card_db 和少量标准库），多写会在加载时被语法树检查拦下。",
   "cards.py 加载失败（语法错、import 越界、改了内置卡）时只是这份模型不生效，新卡被当成白板单位或不认识的指令，不会让游戏崩；游戏里错误写进 _status.json 给启动器显示。",
   "钩子运行时抛异常：规划路上会让这次搜索失败，退回原规划器或贪心兜底，AI 这回合可能打得很糟；cost 钩子抛异常则静默退回牌面费用。所以钩子里先判 None（目标可能已不在场）、先判列表是否为空，别假设目标一定存在。",
   "写完先拿内置卡对照：找一张卡面最像的内置卡（platform/data/官卡效果总表.md 查中文卡面，ai_ref/cards_*.py 看实现）抄结构再改数值，比从零写稳得多；同类效果优先复用 effects 里的函数，不要自己手写移除、放置单位这类底层操作。"
