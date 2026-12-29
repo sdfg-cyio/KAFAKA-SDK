@@ -7,7 +7,7 @@
 
 ## 源码版环境
 
-在仓库根目录用 Python 3.11+ 运行 `python -X utf8 -m kafaka.sdk capabilities`。配置本地 `KAFAKA_HOME` 后可检查 `examples/jdblitz`。源码仓库不含游戏、`bases/`、`kafaka_base/` 和 `tools/repak/`；完整制卡和打包需要另备相应的本地开发资源。下文的解压即用说明适用于配齐资源的试用包。当前为私有审阅版。
+下载 ZIP 并解压或克隆仓库后，在根目录用 Python 3.11+ 运行 `python -X utf8 -m kafaka.sdk capabilities`。Windows 用户无需配置游戏路径即可查卡、试编译和打包。仓库不含游戏本体、`local.toml`、密钥、用户存档和本机缓存。
 
 ## KAFAKA-DIY-SDK
 
@@ -32,13 +32,14 @@ KAFAKA 的 mod 平台：作者用 SDK 把 DIY 卡做成 `.kmod`，玩家机器�
 | `kafaka/env.py` | 本机环境：读环境变量或 `local.toml`（不进仓库） |
 | `examples/` | 示例 mod：`demo`（三档各一张）、`zhaomu`（连锁开发）、`effects`（第三档 effects）；AI 卡组的示例 `aidecks`、`aistarter` 在 KAFAKA-AI-SDK 包里 |
 | `docs/` | 分模块的使用说明，入口是 `AGENTS.md`；`07-事件钩子.md` 和 `08-原语参考/` 由 `tools/gen_docs.py` 生成 |
-| `bases/` | 官方 1.62 包里的全部卡牌蓝图（`tools/export_bases.py` 导出），不进仓库，只打进试用包 |
-| `kafaka_base/` | KAFAKA 2.6 的卡表和卡组码（`work/` 下 5 个 json，按安装目录布局），没配 kafaka_home 时 find 和 AI 卡组检查用；不进仓库，只打进试用包 |
+| `bases/` | 官方 1.62 包的卡牌蓝图（`tools/export_bases.py` 导出） |
+| `kafaka_base/` | KAFAKA 2.6 卡表和卡组码，未配置 `kafaka_home` 时供 `find` 和 AI 卡组检查使用 |
+| `tools/repak/` | Windows 打包工具、依赖和许可文件 |
 | `data/` | 官卡效果总表（`tools/export_cards.py`）、底板事件表（`tools/export_hooks.py`）、原语语义标注 `annotations/` |
 
 ## 用法（在本目录下）
 
-不需要配置（底板和卡表随试用包自带，见下面「维护」）；想用 `try` 直接装进本机游戏时写 `local.toml` 的 `kafaka_home`：
+底板、卡表和 `repak` 已随仓库提供。想用 `try` 直接装进本机游戏时，在 `local.toml` 中配置 `kafaka_home`：
 
 ```
 python -X utf8 -m kafaka.sdk find  <关键词>              # 找底板官卡

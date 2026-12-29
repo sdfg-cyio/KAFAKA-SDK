@@ -1,6 +1,6 @@
 # KAFAKA-SDK 任务入口
 
-人机卡组、模型和对战实验先读 `ai_sdk/AGENTS.md`。内置打法位于 `data/ai_ref/`，独立工程见 `examples/jdblitz/`。下方是 DIY 制卡流程，源码版需要自行配置开发资源，见 README。
+人机卡组、模型和对战实验先读 `ai_sdk/AGENTS.md`。内置打法位于 `data/ai_ref/`，独立工程见 `examples/jdblitz/`。下方是 DIY 制卡流程。底板、卡表和 repak 已随包提供，基础制卡无需配置游戏路径。
 
 ## 用 KAFAKA-DIY-SDK 交付自制卡
 
